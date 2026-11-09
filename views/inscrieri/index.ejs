@@ -1,0 +1,23 @@
+<h1>Administrare Subscriptii (Inscrieri)</h1>
+<a href="/inscrieri/create">Inscrie un Utilizator</a>
+<br><br>
+<table border="1" cellpadding="5">
+    <tr>
+        <th>ID</th>
+        <th>Username Utilizator</th>
+        <th>Nume Turneu</th>
+        <th>Taxa de Plata</th>
+        <th>Status Plata</th>
+    </tr>
+    <% inscrieri.forEach(function(i) { %>
+        <tr>
+            <td><%= i.Id %></td>
+            <td><strong><%= i.Username %></strong></td>
+            <td><%= i.NumeTurneu %></td>
+            <td><%= i.TaxaFinala %> RON</td>
+            <td><%= i.StatusPlata %></td>
+        </tr>
+    <% }); %>
+</table>
+<br>
+<a href="/turnee">Inapoi la Turnee</a>

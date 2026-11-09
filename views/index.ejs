@@ -1,0 +1,16 @@
+<h1>Lista Turnee</h1>
+<a href="/turnee/create">Adauga Turneu Nou</a>
+<table border="1">
+    <tr><th>Nume</th><th>Taxa</th><th>Status</th><th>Actiuni</th></tr>
+    <% turnee.forEach(function(t) { %>
+        <tr>
+            <td><%= t.NumeTurneu %></td>
+            <td><%= t.TaxaStandardInscriere %> RON</td>
+            <td><%= t.Status %></td>
+            <td>
+                <a href="/turnee/edit/<%= t.Id %>">Edit</a> | 
+                <a href="/turnee/details/<%= t.Id %>">Details</a>
+            </td>
+        </tr>
+    <% }); %>
+</table>

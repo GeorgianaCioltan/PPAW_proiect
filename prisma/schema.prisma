@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://postgres:Student336525@localhost:5432/lab4_codefirst?schema=public"
+}
+
+model Discount {
+  Id              Int         @id @default(autoincrement())
+  NumeDiscount    String      @db.VarChar(100)
+  Procent         Decimal     @db.Decimal(5, 2)
+  CriteriuMinScor Int
+  Inscriere       Inscriere[]
+}
+
+model Echipa {
+  Id                          Int            @id @default(autoincrement())
+  NumeEchipa                  String         @db.VarChar(100)
+  CapitanId                   Int
+  DataInfiintare              DateTime?      @default(now()) @db.Timestamp(6)
+  Utilizator                  Utilizator     @relation(fields: [CapitanId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Meci_Meci_Echipa1IdToEchipa Meci[]         @relation("Meci_Echipa1IdToEchipa")
+  Meci_Meci_Echipa2IdToEchipa Meci[]         @relation("Meci_Echipa2IdToEchipa")
+  MembruEchipa                MembruEchipa[]
+}
+
+model Factura {
+  Id           Int       @id @default(autoincrement())
+  InscriereId  Int
+  SerieFactura String    @db.VarChar(50)
+  SumaTotala   Decimal   @db.Decimal(10, 2)
+  DataEmitere  DateTime? @default(now()) @db.Timestamp(6)
+  Inscriere    Inscriere @relation(fields: [InscriereId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model FeedbackComportament {
+  Id                                                      Int        @id @default(autoincrement())
+  EvaluatorId                                             Int
+  EvaluatId                                               Int
+  TurneuId                                                Int
+  MeciId                                                  Int?
+  TipFeedback                                             String     @db.VarChar(50)
+  Stele                                                   Int?
+  Motiv                                                   String?    @db.VarChar(500)
+  ImpactScor                                              Int
+  DataInregistrare                                        DateTime?  @default(now()) @db.Timestamp(6)
+  Utilizator_FeedbackComportament_EvaluatIdToUtilizator   Utilizator @relation("FeedbackComportament_EvaluatIdToUtilizator", fields: [EvaluatId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Utilizator_FeedbackComportament_EvaluatorIdToUtilizator Utilizator @relation("FeedbackComportament_EvaluatorIdToUtilizator", fields: [EvaluatorId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Meci                                                    Meci?      @relation(fields: [MeciId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Turneu                                                  Turneu     @relation(fields: [TurneuId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model Inscriere {
+  Id                   Int       @id @default(autoincrement())
+  TurneuId             Int
+  UtilizatorId         Int
+  DiscountId           Int?
+  ScorFairPlayCalculat Int?
+  TaxaStandard         Decimal   @db.Decimal(10, 2)
+  TaxaFinala           Decimal   @db.Decimal(10, 2)
+  DataInscriere        DateTime? @default(now()) @db.Timestamp(6)
+  StatusPlata          String?   @default("Neplatit") @db.VarChar(50)
+  Factura              Factura[]
+  Discount             Discount? @relation(fields: [DiscountId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Turneu               Turneu    @relation(fields: [TurneuId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Utilizator           Utilizator @relation(fields: [UtilizatorId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model Joc {
+  Id     Int      @id @default(autoincrement())
+  Titlu  String?  @db.VarChar(100)
+  Format String?  @db.VarChar(50)
+  Turneu Turneu[]
+}
+
+model Meci {
+  Id                            Int                    @id @default(autoincrement())
+  TurneuId                      Int
+  Echipa1Id                     Int
+  Echipa2Id                     Int
+  DataMeci                      DateTime?              @db.Timestamp(6)
+  ScorEchipa1                   Int?                   @default(0)
+  ScorEchipa2                   Int?                   @default(0)
+  FeedbackComportament          FeedbackComportament[]
+  Echipa_Meci_Echipa1IdToEchipa Echipa                 @relation("Meci_Echipa1IdToEchipa", fields: [Echipa1Id], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Echipa_Meci_Echipa2IdToEchipa Echipa                 @relation("Meci_Echipa2IdToEchipa", fields: [Echipa2Id], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Turneu                        Turneu                 @relation(fields: [TurneuId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model MembruEchipa {
+  EchipaId      Int
+  UtilizatorId  Int
+  DataAlaturare DateTime?  @default(now()) @db.Timestamp(6)
+  Echipa        Echipa     @relation(fields: [EchipaId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Utilizator    Utilizator @relation(fields: [UtilizatorId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([EchipaId, UtilizatorId])
+}
+
+model MesajDirect {
+  Id                                              Int        @id @default(autoincrement())
+  ExpeditorId                                     Int
+  DestinatarId                                    Int
+  Continut                                        String     @db.VarChar(1000)
+  DataTrimitere                                   DateTime?  @default(now()) @db.Timestamp(6)
+  EsteCitit                                       Boolean?   @default(false)
+  Utilizator_MesajDirect_DestinatarIdToUtilizator Utilizator @relation("MesajDirect_DestinatarIdToUtilizator", fields: [DestinatarId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+  Utilizator_MesajDirect_ExpeditorIdToUtilizator  Utilizator @relation("MesajDirect_ExpeditorIdToUtilizator", fields: [ExpeditorId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model Turneu {
+  Id                    Int                    @id @default(autoincrement())
+  JocId                 Int
+  NumeTurneu            String                 @db.VarChar(100)
+  DataInceput           DateTime?              @db.Timestamp(6)
+  DataSfarsit           DateTime?              @db.Timestamp(6)
+  TaxaStandardInscriere Decimal                @db.Decimal(10, 2)
+  Status                String?                @default("Programat") @db.VarChar(50)
+  Reguli                String?
+  FeedbackComportament  FeedbackComportament[]
+  Inscriere             Inscriere[]
+  Meci                  Meci[]
+  Joc                   Joc                    @relation(fields: [JocId], references: [Id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model Utilizator {
+  Id                                                              Int                    @id @default(autoincrement())
+  Username                                                        String                 @db.VarChar(100)
+  Email                                                           String                 @db.VarChar(100)
+  ParolaHash                                                      String                 @db.VarChar(255)
+  DataCreare                                                      DateTime?              @default(now()) @db.Timestamp(6)
+  AvatarUrl                                                       String?                @db.VarChar(255)
+  Echipa                                                          Echipa[]
+  FeedbackComportament_FeedbackComportament_EvaluatIdToUtilizator FeedbackComportament[] @relation("FeedbackComportament_EvaluatIdToUtilizator")
+  FeedbackComportament_FeedbackComportament_EvaluatorIdToUtilizator FeedbackComportament[] @relation("FeedbackComportament_EvaluatorIdToUtilizator")
+  Inscriere                                                       Inscriere[]
+  MembruEchipa                                                    MembruEchipa[]
+  MesajDirect_MesajDirect_DestinatarIdToUtilizator                MesajDirect[]          @relation("MesajDirect_DestinatarIdToUtilizator")
+  MesajDirect_MesajDirect_ExpeditorIdToUtilizator                 MesajDirect[]          @relation("MesajDirect_ExpeditorIdToUtilizator")
+}
+
+model Sponsor {
+  Id          Int      @id @default(autoincrement())
+  NumeSponsor String   @db.VarChar(100)
+  SumaOferita Decimal? @db.Decimal(10, 2)
+}

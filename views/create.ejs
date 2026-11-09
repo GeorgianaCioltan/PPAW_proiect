@@ -1,0 +1,21 @@
+<h1>Create Turneu</h1>
+<form action="/turnee/create" method="POST">
+    <label>Nume Turneu (Casetă text):</label><br>
+    <input type="text" name="NumeTurneu" required><br><br>
+
+    <label>Taxa Inscriere:</label><br>
+    <input type="number" name="TaxaStandardInscriere" required><br><br>
+
+    <label>Status (Listă selecție):</label><br>
+    <select name="Status">
+        <option value="Programat">Programat</option>
+        <option value="In Desfasurare">In Desfasurare</option>
+        <option value="Finalizat">Finalizat</option>
+    </select><br><br>
+
+    <label>Este Public (CheckBox):</label>
+    <input type="checkbox" name="EstePublic" value="true" checked><br><br>
+
+    <button type="submit">Save</button>
+</form>
+<br><a href="/turnee">Back to List</a>

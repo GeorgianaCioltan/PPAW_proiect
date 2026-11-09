@@ -1,0 +1,17 @@
+<h1>Edit Turneu</h1>
+<form action="/turnee/edit/<%= turneu.Id %>" method="POST">
+    <label>Nume Turneu:</label><br>
+    <input type="text" name="NumeTurneu" value="<%= turneu.NumeTurneu %>"><br><br>
+
+    <label>Taxa Inscriere:</label><br>
+    <input type="number" name="TaxaStandardInscriere" value="<%= turneu.TaxaStandardInscriere %>"><br><br>
+
+    <label>Status:</label><br>
+    <select name="Status">
+        <option value="Programat" <%= turneu.Status == 'Programat' ? 'selected' : '' %>>Programat</option>
+        <option value="In Desfasurare" <%= turneu.Status == 'In Desfasurare' ? 'selected' : '' %>>In Desfasurare</option>
+    </select><br><br>
+
+    <button type="submit">Save</button>
+</form>
+<br><a href="/turnee">Back to List</a>

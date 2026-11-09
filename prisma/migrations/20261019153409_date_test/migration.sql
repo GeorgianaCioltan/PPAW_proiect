@@ -1,0 +1,2 @@
+INSERT INTO "Utilizator" ("Username", "Email", "ParolaHash", "DataCreare") VALUES ('RuiPaulino', 'rui@test.ro', 'hash123', CURRENT_TIMESTAMP);
+INSERT INTO "Joc" ("Titlu", "Format") VALUES ('EA Sports FC 25', '1v1');

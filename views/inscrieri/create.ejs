@@ -1,0 +1,23 @@
+<h1>Adauga Subscriptie Noua</h1>
+<form action="/inscrieri/create" method="POST">
+    
+    <label>Alege Utilizatorul (FK):</label><br>
+    <select name="UtilizatorId" required>
+        <% model.UtilizatoriDisponibili.forEach(function(u) { %>
+            <option value="<%= u.Id %>"><%= u.Username %></option>
+        <% }); %>
+    </select><br><br>
+
+    <label>Alege Turneul (FK):</label><br>
+    <select name="TurneuId" required>
+        <% model.TurneeDisponibile.forEach(function(t) { %>
+            <option value="<%= t.Id %>"><%= t.NumeTurneu %> (Taxa: <%= t.Taxa %> RON)</option>
+        <% }); %>
+    </select><br><br>
+
+    <label>Taxa Inscriere (RON):</label><br>
+    <input type="number" name="TaxaStandard" required><br><br>
+
+    <button type="submit">Creeaza Inscriere</button>
+</form>
+<br><a href="/inscrieri">Inapoi la lista</a>
