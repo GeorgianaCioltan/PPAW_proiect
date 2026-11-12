@@ -1,8 +1,230 @@
-<h1>Details Turneu</h1>
-<p><strong>ID:</strong> <%= turneu.Id %></p>
-<p><strong>Nume:</strong> <%= turneu.NumeTurneu %></p>
-<p><strong>Taxa:</strong> <%= turneu.TaxaStandardInscriere %> RON</p>
-<p><strong>Status:</strong> <%= turneu.Status %></p>
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Details Turneu - Tournament Manager</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --brand-blue: #2e3192;
+            --brand-blue-dark: #1b1c54;
+            --brand-cyan: #00aeef;
+            --brand-magenta: #ec008c;
+            --brand-green: #7ac143;
+            --brand-orange: #f47b20;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar-custom {
+            background: linear-gradient(135deg, #1b1c54 0%, #2e3192 100%);
+            position: relative;
+        }
+        .navbar-custom::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #00aeef 0%, #ec008c 50%, #f47b20 100%);
+        }
+        .navbar-brand {
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #ffffff !important;
+        }
+        .brand-pill {
+            background: linear-gradient(135deg, #00aeef, #ec008c);
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            margin-right: 0.6rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .navbar-custom .nav-link {
+            color: rgba(255, 255, 255, 0.85) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem !important;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease;
+        }
+        .navbar-custom .nav-link:hover {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .navbar-custom .nav-link.active {
+            color: #ffffff !important;
+            background: rgba(0, 174, 239, 0.25);
+            border: 1px solid rgba(0, 174, 239, 0.4);
+            font-weight: 600;
+        }
+        .card-modern {
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+            overflow: hidden;
+        }
+        .card-header-modern {
+            background: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 1.5rem 2rem;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #2e3192 0%, #00aeef 100%);
+            border: none;
+            font-weight: 600;
+            padding: 0.65rem 1.75rem;
+            border-radius: 0.6rem;
+            box-shadow: 0 4px 12px rgba(0, 174, 239, 0.25);
+            transition: all 0.2s ease;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1b1c54 0%, #0098d3 100%);
+            box-shadow: 0 6px 16px rgba(0, 174, 239, 0.35);
+            transform: translateY(-1px);
+        }
+        .detail-item {
+            padding: 1rem 1.25rem;
+            border-radius: 0.75rem;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1rem;
+        }
+        footer {
+            margin-top: auto;
+            border-top: 1px solid #e2e8f0;
+            background: #ffffff;
+            padding: 1.5rem 0;
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom py-3">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/turnee">
+                <span class="brand-pill"><i class="bi bi-trophy-fill"></i></span>
+                <span>Tournament Manager</span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/turnee">
+                            <i class="bi bi-trophy me-1"></i> Turnee
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/inscrieri">
+                            <i class="bi bi-card-checklist me-1"></i> Subscripții
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
 
-<a href="/turnee/edit/<%= turneu.Id %>">Edit</a> | 
-<a href="/turnee">Back to List</a>
+    <!-- Main Content -->
+    <main class="container my-5 flex-grow-1">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-xl-7">
+                <div class="card card-modern shadow-sm">
+                    <div class="card-header-modern d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="p-3 rounded-circle bg-info bg-opacity-10 text-info">
+                                <i class="bi bi-info-circle-fill fs-4 text-primary"></i>
+                            </div>
+                            <div>
+                                <h1 class="h3 fw-bold text-dark mb-1">Details Turneu</h1>
+                                <p class="text-muted mb-0 small">Informații detaliate despre turneul selectat.</p>
+                            </div>
+                        </div>
+                        <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 fs-6">
+                            ID: <%= turneu.Id %>
+                        </span>
+                    </div>
+                    <div class="card-body p-4 p-md-5">
+                        <div class="detail-item d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-hash text-muted fs-5 me-2"></i>
+                                <span class="fw-semibold text-secondary"><strong>ID:</strong></span>
+                            </div>
+                            <span class="fw-bold text-dark fs-5"><%= turneu.Id %></span>
+                        </div>
+
+                        <div class="detail-item d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-trophy-fill text-warning fs-5 me-2"></i>
+                                <span class="fw-semibold text-secondary"><strong>Nume:</strong></span>
+                            </div>
+                            <span class="fw-bold text-dark fs-5"><%= turneu.NumeTurneu %></span>
+                        </div>
+
+                        <div class="detail-item d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-cash-stack text-success fs-5 me-2"></i>
+                                <span class="fw-semibold text-secondary"><strong>Taxa:</strong></span>
+                            </div>
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2 fs-6 fw-bold">
+                                <%= turneu.TaxaStandardInscriere %> RON
+                            </span>
+                        </div>
+
+                        <div class="detail-item d-flex align-items-center justify-content-between mb-4">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-activity text-info fs-5 me-2"></i>
+                                <span class="fw-semibold text-secondary"><strong>Status:</strong></span>
+                            </div>
+                            <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 fs-6">
+                                <%= turneu.Status %>
+                            </span>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-3">
+                            <a href="/turnee" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i> Back to List
+                            </a>
+                            <a href="/turnee/edit/<%= turneu.Id %>" class="btn btn-primary">
+                                <i class="bi bi-pencil-square me-1"></i> Edit
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container text-center">
+            <p class="mb-0">© 2026 Tournament Manager • Platformă PPAW MVC</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
