@@ -1,21 +1,248 @@
-<h1>Create Turneu</h1>
-<form action="/turnee/create" method="POST">
-    <label>Nume Turneu (Casetă text):</label><br>
-    <input type="text" name="NumeTurneu" required><br><br>
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Turneu - Tournament Manager</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --brand-blue: #2e3192;
+            --brand-blue-dark: #1b1c54;
+            --brand-cyan: #00aeef;
+            --brand-magenta: #ec008c;
+            --brand-green: #7ac143;
+            --brand-orange: #f47b20;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar-custom {
+            background: linear-gradient(135deg, #1b1c54 0%, #2e3192 100%);
+            position: relative;
+        }
+        .navbar-custom::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #00aeef 0%, #ec008c 50%, #f47b20 100%);
+        }
+        .navbar-brand {
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #ffffff !important;
+        }
+        .brand-pill {
+            background: linear-gradient(135deg, #00aeef, #ec008c);
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            margin-right: 0.6rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .navbar-custom .nav-link {
+            color: rgba(255, 255, 255, 0.85) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem !important;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease;
+        }
+        .navbar-custom .nav-link:hover {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .navbar-custom .nav-link.active {
+            color: #ffffff !important;
+            background: rgba(0, 174, 239, 0.25);
+            border: 1px solid rgba(0, 174, 239, 0.4);
+            font-weight: 600;
+        }
+        .card-modern {
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+            overflow: hidden;
+        }
+        .card-header-modern {
+            background: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 1.5rem 2rem;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+        .form-control, .form-select {
+            border-radius: 0.6rem;
+            border: 1.5px solid #e2e8f0;
+            padding: 0.7rem 1rem;
+            font-size: 0.95rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #00aeef;
+            box-shadow: 0 0 0 4px rgba(0, 174, 239, 0.15);
+        }
+        .form-check-input:checked {
+            background-color: #00aeef;
+            border-color: #00aeef;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #2e3192 0%, #00aeef 100%);
+            border: none;
+            font-weight: 600;
+            padding: 0.65rem 1.75rem;
+            border-radius: 0.6rem;
+            box-shadow: 0 4px 12px rgba(0, 174, 239, 0.25);
+            transition: all 0.2s ease;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1b1c54 0%, #0098d3 100%);
+            box-shadow: 0 6px 16px rgba(0, 174, 239, 0.35);
+            transform: translateY(-1px);
+        }
+        footer {
+            margin-top: auto;
+            border-top: 1px solid #e2e8f0;
+            background: #ffffff;
+            padding: 1.5rem 0;
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom py-3">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/turnee">
+                <span class="brand-pill"><i class="bi bi-trophy-fill"></i></span>
+                <span>Tournament Manager</span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/turnee">
+                            <i class="bi bi-trophy me-1"></i> Turnee
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/inscrieri">
+                            <i class="bi bi-card-checklist me-1"></i> Subscripții
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
 
-    <label>Taxa Inscriere:</label><br>
-    <input type="number" name="TaxaStandardInscriere" required><br><br>
+    <!-- Main Content -->
+    <main class="container my-5 flex-grow-1">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-xl-7">
+                <div class="card card-modern shadow-sm">
+                    <div class="card-header-modern d-flex align-items-center gap-3">
+                        <div class="p-3 rounded-circle bg-primary bg-opacity-10 text-primary">
+                            <i class="bi bi-plus-circle-fill fs-4"></i>
+                        </div>
+                        <div>
+                            <h1 class="h3 fw-bold text-dark mb-1">Create Turneu</h1>
+                            <p class="text-muted mb-0 small">Completează formularul pentru a adăuga un turneu nou în sistem.</p>
+                        </div>
+                    </div>
+                    <div class="card-body p-4 p-md-5">
+                        <form action="/turnee/create" method="POST">
+                            <!-- Nume Turneu -->
+                            <div class="mb-4">
+                                <label for="NumeTurneu" class="form-label">
+                                    <i class="bi bi-type text-primary me-1"></i> Nume Turneu (Casetă text):
+                                </label>
+                                <input type="text" class="form-control" id="NumeTurneu" name="NumeTurneu" placeholder="ex: Campionatul de E-Sports 2026" required>
+                            </div>
 
-    <label>Status (Listă selecție):</label><br>
-    <select name="Status">
-        <option value="Programat">Programat</option>
-        <option value="In Desfasurare">In Desfasurare</option>
-        <option value="Finalizat">Finalizat</option>
-    </select><br><br>
+                            <!-- Taxa Inscriere -->
+                            <div class="mb-4">
+                                <label for="TaxaStandardInscriere" class="form-label">
+                                    <i class="bi bi-cash-stack text-success me-1"></i> Taxa Inscriere:
+                                </label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="TaxaStandardInscriere" name="TaxaStandardInscriere" placeholder="ex: 50" min="0" step="any" required>
+                                    <span class="input-group-text bg-light text-muted fw-bold">RON</span>
+                                </div>
+                            </div>
 
-    <label>Este Public (CheckBox):</label>
-    <input type="checkbox" name="EstePublic" value="true" checked><br><br>
+                            <!-- Status -->
+                            <div class="mb-4">
+                                <label for="Status" class="form-label">
+                                    <i class="bi bi-activity text-info me-1"></i> Status (Listă selecție):
+                                </label>
+                                <select class="form-select" id="Status" name="Status">
+                                    <option value="Programat">Programat</option>
+                                    <option value="In Desfasurare">In Desfasurare</option>
+                                    <option value="Finalizat">Finalizat</option>
+                                </select>
+                            </div>
 
-    <button type="submit">Save</button>
-</form>
-<br><a href="/turnee">Back to List</a>
+                            <!-- Este Public Checkbox -->
+                            <div class="mb-4">
+                                <div class="form-check form-switch p-3 bg-light rounded-3 border">
+                                    <input class="form-check-input ms-0 me-3" type="checkbox" id="EstePublic" name="EstePublic" value="true" checked style="cursor: pointer;">
+                                    <label class="form-check-label fw-semibold text-dark" for="EstePublic" style="cursor: pointer;">
+                                        Este Public (CheckBox)
+                                    </label>
+                                    <div class="text-muted small ms-4 ps-2">Turneul va fi vizibil public tuturor utilizatorilor pentru înscriere.</div>
+                                </div>
+                            </div>
+
+                            <!-- Form Actions -->
+                            <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-3">
+                                <a href="/turnee" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left me-1"></i> Back to List
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check2-circle me-1"></i> Save
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container text-center">
+            <p class="mb-0">© 2026 Tournament Manager • Platformă PPAW MVC</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
