@@ -40,6 +40,11 @@ app.post('/inscrieri/create', inscriereController.createPost);
 
 app.get('/', (req, res) => res.redirect('/turnee'));
 
+// ==========================================
+// RUTE API DASHBOARD (Laborator 8)
+// ==========================================
+app.get('/api-dashboard', (req, res) => res.render('api-dashboard'));
+
 app.listen(3000, () => {
     console.log('Server pornit pe portul 3000');
     console.log('-> API GET (Lab 7): http://localhost:3000/api/turnee');
