@@ -23,7 +23,6 @@
         .btn-primary:hover { background: linear-gradient(135deg, #1b1c54 0%, #0098d3 100%); transform: translateY(-1px); }
         .table th { background-color: #f8fafc; color: #475569; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 1rem 1.25rem; border-bottom: 2px solid #e2e8f0; }
         .table td { padding: 1rem 1.25rem; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
-        .badge-hard-delete { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 6px; }
         footer { margin-top: auto; border-top: 1px solid #e2e8f0; background: #fff; padding: 1.5rem 0; }
         footer p { color: #94a3b8; font-size: 0.875rem; }
     </style>
@@ -44,9 +43,14 @@
                     <li class="nav-item"><a class="nav-link" href="/turnee"><i class="bi bi-trophy me-1"></i>Turnee</a></li>
                     <li class="nav-item"><a class="nav-link" href="/inscrieri"><i class="bi bi-card-checklist me-1"></i>Subscripții</a></li>
                     <li class="nav-item"><a class="nav-link active" href="/sponsori"><i class="bi bi-patch-check me-1"></i>Sponsori</a></li>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" href="/notificari">
+                            <i class="bi bi-bell-fill me-1"></i>Notificări
+                        </a>
+                    </li>
                     <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
                         <a href="/sponsori/create" class="btn btn-sm btn-primary">
-                            <i class="bi bi-plus-lg me-1"></i> Adauga Sponsor
+                            <i class="bi bi-plus-lg me-1"></i> Adaugă Sponsor
                         </a>
                     </li>
                 </ul>
@@ -59,31 +63,17 @@
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
             <div>
                 <h1 class="h2 fw-bold text-dark mb-1">
-                    <i class="bi bi-patch-check text-danger me-2"></i>Lista Sponsori
+                    <i class="bi bi-patch-check text-primary me-2"></i>Lista Sponsori Activi
                 </h1>
-                <p class="text-muted mb-0">
-                    <span class="badge badge-hard-delete me-2"><i class="bi bi-trash-fill me-1"></i>HARD DELETE</span>
-                    Stergerea unui sponsor il elimina fizic din baza de date (Lab 9 - Ex.1).
-                </p>
+                <p class="text-muted mb-0">Gestionează sponsorii și parteneriatele financiare ale competiției.</p>
             </div>
-            <div>
-                <a href="/sponsori/create" class="btn btn-primary shadow-sm">
-                    <i class="bi bi-plus-circle me-1"></i> Adauga Sponsor Nou
+            <div class="d-flex gap-2">
+                <a href="/notificari" class="btn btn-outline-warning shadow-sm">
+                    <i class="bi bi-bell-fill me-1"></i> Notificări
                 </a>
-            </div>
-        </div>
-
-        <!-- Alert explicativ -->
-        <div class="alert alert-danger border-0 rounded-3 mb-4" style="background: rgba(239,68,68,0.08); border-left: 4px solid #ef4444 !important; border-left-width: 4px !important;">
-            <div class="d-flex align-items-start gap-3">
-                <i class="bi bi-exclamation-triangle-fill text-danger fs-5 mt-1"></i>
-                <div>
-                    <strong class="text-danger">Exercitiul 1 — Hard Delete (Stergere Fizica)</strong>
-                    <p class="mb-0 small text-muted mt-1">
-                        Sponsorii nu sunt referiti ca cheie straina in alte tabele, deci pot fi stersi fizic fara a pierde istoricul aplicatiei.
-                        Apasarea butonului <strong>Delete</strong> elimina inregistrarea definitiv din baza de date.
-                    </p>
-                </div>
+                <a href="/sponsori/create" class="btn btn-primary shadow-sm">
+                    <i class="bi bi-plus-circle me-1"></i> Adaugă Sponsor Nou
+                </a>
             </div>
         </div>
 
@@ -94,8 +84,8 @@
                         <tr>
                             <th scope="col"><i class="bi bi-hash text-primary me-1"></i> ID</th>
                             <th scope="col"><i class="bi bi-building me-1"></i> Nume Sponsor</th>
-                            <th scope="col"><i class="bi bi-cash-stack text-success me-1"></i> Suma Oferita</th>
-                            <th scope="col" class="text-end"><i class="bi bi-gear-fill text-secondary me-1"></i> Actiuni</th>
+                            <th scope="col"><i class="bi bi-cash-stack text-success me-1"></i> Suma Oferită</th>
+                            <th scope="col" class="text-end"><i class="bi bi-gear-fill text-secondary me-1"></i> Acțiuni</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -103,7 +93,7 @@
                             <tr>
                                 <td colspan="4" class="text-center text-muted py-5">
                                     <i class="bi bi-inbox fs-1 d-block mb-2"></i>
-                                    Nu exista sponsori in baza de date.
+                                    Nu există sponsori activi în baza de date.
                                 </td>
                             </tr>
                         <% } %>
@@ -112,7 +102,7 @@
                                 <td class="text-muted fw-semibold">#<%= s.Id %></td>
                                 <td class="fw-semibold text-dark">
                                     <div class="d-flex align-items-center">
-                                        <div class="p-2 rounded-circle bg-danger bg-opacity-10 text-danger me-3">
+                                        <div class="p-2 rounded-circle bg-primary bg-opacity-10 text-primary me-3">
                                             <i class="bi bi-building"></i>
                                         </div>
                                         <%= s.NumeSponsor %>
@@ -128,7 +118,7 @@
                                     <% } %>
                                 </td>
                                 <td class="text-end">
-                                    <a href="/sponsori/delete/<%= s.Id %>" class="btn btn-sm btn-outline-danger" title="Sterge Fizic (Hard Delete)">
+                                    <a href="/sponsori/delete/<%= s.Id %>" class="btn btn-sm btn-outline-warning" title="Șterge Sponsor">
                                         <i class="bi bi-trash3 me-1"></i>Delete
                                     </a>
                                 </td>

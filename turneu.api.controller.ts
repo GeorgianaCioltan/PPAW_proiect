@@ -1,8 +1,10 @@
 import { Request, Response } from 'express';
 import { TurneuAccessor } from './turneu.accessor';
 import { TurneuApiDto } from './turneu.dto';
+import { NotificareAccessor } from './notificare.accessor';
 
 const accessor = new TurneuAccessor();
+const notificareAccessor = new NotificareAccessor();
 
 export class TurneuApiController {
     
@@ -39,6 +41,12 @@ export class TurneuApiController {
             JocId: JocId || 1 // Fallback la 1 dacă nu e trimis
         });
         
+        // Adăugare automată notificare în sistem
+        await notificareAccessor.addNotificare(
+            'Turneu Nou Adăugat (API)',
+            `Turneul "${NumeTurneu}" a fost creat prin API (Taxă: ${TaxaStandardInscriere} RON).`
+        );
+
         res.status(201).json({ mesaj: "Turneu creat cu succes", turneu: turneuNou });
     }
 

@@ -3,14 +3,25 @@ import { PrismaClient } from '@prisma/client';
 export class SponsorAccessor {
     private prisma = new PrismaClient();
 
-    // Exercitiul 1: Hard Delete - Aduce toti sponsorii (fara filtrare, nu exista soft delete)
+    // Exercitiul 2: Soft Delete - returneaza DOAR sponsorii activi (IsDeleted = false)
     async getAll() {
-        return await this.prisma.sponsor.findMany();
+        return await this.prisma.sponsor.findMany({
+            where: { IsDeleted: false }
+        });
     }
 
-    // Aduce un sponsor dupa Id
+    // Aduce un sponsor dupa Id (doar daca nu e sters logic)
     async getById(id: number) {
-        return await this.prisma.sponsor.findUnique({ where: { Id: id } });
+        return await this.prisma.sponsor.findFirst({
+            where: { Id: id, IsDeleted: false }
+        });
+    }
+
+    // Panou notificari: returneaza sponsorii stersi logic (IsDeleted = true)
+    async getDeleted() {
+        return await this.prisma.sponsor.findMany({
+            where: { IsDeleted: true }
+        });
     }
 
     // Salveaza un sponsor nou
@@ -18,7 +29,15 @@ export class SponsorAccessor {
         return await this.prisma.sponsor.create({ data });
     }
 
-    // Exercitiul 1: HARD DELETE - Sterge fizic inregistrarea din baza de date
+    // Exercitiul 2: SOFT DELETE - marcheaza sponsorul ca sters (IsDeleted = true), pastreaza istoricul
+    async softDelete(id: number) {
+        return await this.prisma.sponsor.update({
+            where: { Id: id },
+            data: { IsDeleted: true }
+        });
+    }
+
+    // HARD DELETE - sterge fizic din DB (disponibil DOAR din panoul de notificari)
     async hardDelete(id: number) {
         return await this.prisma.sponsor.delete({ where: { Id: id } });
     }

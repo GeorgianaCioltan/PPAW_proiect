@@ -3,6 +3,7 @@ import { TurneuController } from './turneu.controller';
 import { InscriereController } from './inscriere.controller';
 import { TurneuApiController } from './turneu.api.controller';
 import { SponsorController } from './sponsor.controller';
+import { NotificareController } from './notificare.controller';
 
 const app = express();
 
@@ -11,6 +12,7 @@ const turneuController = new TurneuController();
 const inscriereController = new InscriereController();
 const turneuApiController = new TurneuApiController();
 const sponsorController = new SponsorController();
+const notificareController = new NotificareController();
 
 app.set('view engine', 'ejs');
 
@@ -47,12 +49,16 @@ app.get('/inscrieri', inscriereController.index);
 app.get('/inscrieri/create', inscriereController.createGet);
 app.post('/inscrieri/create', inscriereController.createPost);
 
-// Lab 9 - Exercitiul 1: HARD DELETE - Rute MVC pentru stergerea fizica a Sponsorilor
+// Lab 9 - Exercițiul 2: Sponsori (Soft Delete - păstrare istoric financiar)
 app.get('/sponsori', sponsorController.index);
 app.get('/sponsori/create', sponsorController.createGet);
 app.post('/sponsori/create', sponsorController.createPost);
 app.get('/sponsori/delete/:id', sponsorController.deleteGet);
 app.post('/sponsori/delete/:id', sponsorController.deletePost);
+
+// Lab 9 - Exercițiul 1: Panou Notificări (Hard Delete - generate la crearea unui turneu)
+app.get('/notificari', notificareController.index);
+app.post('/notificari/delete/:id', notificareController.deletePost); // Hard Delete fizic din DB
 
 app.get('/', (req, res) => res.redirect('/turnee'));
 

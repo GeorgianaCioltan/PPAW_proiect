@@ -1,8 +1,10 @@
 import { Request, Response } from 'express';
 import { TurneuAccessor } from './turneu.accessor';
 import { TurneuViewModel } from './turneu.model';
+import { NotificareAccessor } from './notificare.accessor';
 
 const accessor = new TurneuAccessor();
+const notificareAccessor = new NotificareAccessor();
 
 export class TurneuController {
   
@@ -29,7 +31,7 @@ export class TurneuController {
     res.render('create');
   }
 
-  // 4. CREATE (POST) - Salvează datele din formular
+  // 4. CREATE (POST) - Salvează datele din formular și adaugă notificare
   async createPost(req: Request, res: Response) {
     const { NumeTurneu, TaxaStandardInscriere, Status, EstePublic } = req.body;
     await accessor.addEntity({
@@ -38,6 +40,13 @@ export class TurneuController {
       Status,
       JocId: 1 // Hardcodat temporar pentru exemplul MVC
     });
+
+    // Se adaugă automat o notificare când se creează un turneu nou
+    await notificareAccessor.addNotificare(
+      'Turneu Nou Adăugat',
+      `Turneul "${NumeTurneu}" a fost programat cu succes (Taxă: ${TaxaStandardInscriere} RON, Status: ${Status || 'Programat'}).`
+    );
+
     res.redirect('/turnee'); // Ne întoarcem la Index
   }
 

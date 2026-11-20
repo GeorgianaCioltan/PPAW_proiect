@@ -50,11 +50,10 @@
                             </div>
                         </div>
 
-                        <h2 class="h3 fw-bold text-dark mb-2">Confirmare Stergere Logica</h2>
+                        <h2 class="h3 fw-bold text-dark mb-2">Confirmare Ștergere Turneu</h2>
                         <p class="text-muted mb-4">
-                            <span class="badge bg-warning text-dark mb-2 d-block" style="font-size:0.75rem;">SOFT DELETE — Lab 9, Exercitiul 2</span>
-                            Turneul <strong>"<%= turneu.NumeTurneu %>"</strong> va fi marcat ca sters (IsDeleted = true).<br>
-                            <span class="text-success fw-semibold">Datele nu se pierd</span> — istoricul inscrisorilor si meciurilor se pastreaza in baza de date.
+                            Ești sigur că vrei să ștergi turneul <strong>"<%= turneu.NumeTurneu %>"</strong>?<br>
+                            Acesta va fi retras din lista turneelor active.
                         </p>
 
                         <!-- Detalii turneu -->
@@ -72,10 +71,6 @@
                                         <%= turneu.Status %>
                                     </span>
                                 </div>
-                                <div class="col-5 text-muted fw-semibold small">IsDeleted dupa:</div>
-                                <div class="col-7">
-                                    <span class="badge bg-warning text-dark px-3 py-1 fw-bold">true</span>
-                                </div>
                             </div>
                         </div>
 
@@ -86,7 +81,7 @@
                                     <i class="bi bi-x-circle me-1"></i> Anuleaza
                                 </a>
                                 <button type="submit" class="btn btn-warning-custom px-4">
-                                    <i class="bi bi-eye-slash me-1"></i> Da, Sterge Logic
+                                    <i class="bi bi-trash3 me-1"></i> Da, Șterge Turneul
                                 </button>
                             </div>
                         </form>

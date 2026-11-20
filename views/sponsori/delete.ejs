@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Confirmare Stergere Sponsor - Tournament Manager</title>
+    <title>Confirmare Ștergere Sponsor - Tournament Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -17,8 +17,8 @@
         .navbar-custom .nav-link { color: rgba(255,255,255,0.85) !important; font-weight: 500; padding: 0.5rem 1rem !important; border-radius: 0.5rem; transition: all 0.2s; }
         .navbar-custom .nav-link:hover { color: #fff !important; background: rgba(255,255,255,0.12); }
         .card-modern { background: #fff; border: 1px solid rgba(226,232,240,0.9); border-radius: 1rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); overflow: hidden; }
-        .btn-danger-custom { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border: none; color: #fff; font-weight: 600; padding: 0.65rem 1.75rem; border-radius: 0.6rem; transition: all 0.2s; }
-        .btn-danger-custom:hover { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); transform: translateY(-1px); color: #fff; }
+        .btn-warning-custom { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border: none; color: #fff; font-weight: 600; padding: 0.65rem 1.75rem; border-radius: 0.6rem; transition: all 0.2s; }
+        .btn-warning-custom:hover { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); transform: translateY(-1px); color: #fff; }
         footer { margin-top: auto; border-top: 1px solid #e2e8f0; background: #fff; padding: 1.5rem 0; }
         footer p { color: #94a3b8; font-size: 0.875rem; }
     </style>
@@ -30,7 +30,9 @@
             <div class="collapse navbar-collapse">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item"><a class="nav-link" href="/turnee"><i class="bi bi-trophy me-1"></i>Turnee</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/inscrieri"><i class="bi bi-card-checklist me-1"></i>Subscripții</a></li>
                     <li class="nav-item"><a class="nav-link active" href="/sponsori"><i class="bi bi-patch-check me-1"></i>Sponsori</a></li>
+                    <li class="nav-item"><a class="nav-link text-warning" href="/sponsori/notificari"><i class="bi bi-bell-fill me-1"></i>Panou Notificări</a></li>
                 </ul>
             </div>
         </div>
@@ -39,20 +41,18 @@
     <main class="container my-5 flex-grow-1">
         <div class="row justify-content-center">
             <div class="col-lg-7 col-xl-6">
-                <div class="card card-modern shadow-sm border-danger" style="border-color: rgba(239,68,68,0.3) !important;">
+                <div class="card card-modern shadow-sm" style="border-color: rgba(245,158,11,0.3) !important; border-width: 1.5px !important;">
                     <div class="p-4 p-md-5 text-center">
-                        <!-- Icona de avertizare -->
                         <div class="mb-4">
-                            <div class="d-inline-flex p-4 rounded-circle" style="background: rgba(239,68,68,0.1);">
-                                <i class="bi bi-trash3-fill text-danger" style="font-size: 2.5rem;"></i>
+                            <div class="d-inline-flex p-4 rounded-circle" style="background: rgba(245,158,11,0.1);">
+                                <i class="bi bi-eye-slash-fill text-warning" style="font-size: 2.5rem;"></i>
                             </div>
                         </div>
 
-                        <h2 class="h3 fw-bold text-dark mb-2">Confirmare Stergere Fizica</h2>
+                        <h2 class="h3 fw-bold text-dark mb-2">Confirmare Ștergere</h2>
                         <p class="text-muted mb-4">
-                            <span class="badge bg-danger mb-2 d-block" style="font-size:0.75rem;">HARD DELETE — Lab 9, Exercitiul 1</span>
-                            Esti sigur ca vrei sa stergi definitiv acest sponsor? <br>
-                            <strong>Aceasta actiune este ireversibila!</strong> Inregistrarea va fi eliminata permanent din baza de date.
+                            Ești sigur că vrei să ștergi sponsorul <strong>"<%= sponsor.NumeSponsor %>"</strong>?<br>
+                            Acesta va fi marcat ca inactiv, iar istoricul sumelor oferite se păstrează.
                         </p>
 
                         <!-- Detalii sponsor -->
@@ -62,13 +62,17 @@
                                 <div class="col-7 fw-bold">#<%= sponsor.Id %></div>
                                 <div class="col-5 text-muted fw-semibold small">Nume Sponsor:</div>
                                 <div class="col-7 fw-bold"><%= sponsor.NumeSponsor %></div>
-                                <div class="col-5 text-muted fw-semibold small">Suma Oferita:</div>
-                                <div class="col-7 fw-bold">
+                                <div class="col-5 text-muted fw-semibold small">Suma Oferită:</div>
+                                <div class="col-7 fw-bold text-success">
                                     <% if (sponsor.SumaOferita) { %>
                                         <%= Number(sponsor.SumaOferita).toFixed(2) %> RON
                                     <% } else { %>
                                         <span class="text-muted fst-italic">Nedefinit</span>
                                     <% } %>
+                                </div>
+                                <div class="col-5 text-muted fw-semibold small">Status nou:</div>
+                                <div class="col-7">
+                                    <span class="badge bg-warning text-dark px-3 py-1 fw-bold">Inactiv</span>
                                 </div>
                             </div>
                         </div>
@@ -77,10 +81,10 @@
                         <form action="/sponsori/delete/<%= sponsor.Id %>" method="POST">
                             <div class="d-flex gap-3 justify-content-center">
                                 <a href="/sponsori" class="btn btn-outline-secondary px-4">
-                                    <i class="bi bi-x-circle me-1"></i> Anuleaza
+                                    <i class="bi bi-x-circle me-1"></i> Anulează
                                 </a>
-                                <button type="submit" class="btn btn-danger-custom px-4">
-                                    <i class="bi bi-trash3 me-1"></i> Da, Sterge Definitiv
+                                <button type="submit" class="btn btn-warning-custom px-4">
+                                    <i class="bi bi-trash3 me-1"></i> Confirmă Ștergerea
                                 </button>
                             </div>
                         </form>
