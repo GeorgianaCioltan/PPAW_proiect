@@ -119,6 +119,7 @@ model Turneu {
   TaxaStandardInscriere Decimal                @db.Decimal(10, 2)
   Status                String?                @default("Programat") @db.VarChar(50)
   Reguli                String?
+  IsDeleted             Boolean                @default(false)
   FeedbackComportament  FeedbackComportament[]
   Inscriere             Inscriere[]
   Meci                  Meci[]

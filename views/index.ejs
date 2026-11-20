@@ -170,6 +170,11 @@
                             <i class="bi bi-card-checklist me-1"></i> Subscripții
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/sponsori">
+                            <i class="bi bi-patch-check me-1"></i> Sponsori
+                        </a>
+                    </li>
                     <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
                         <a href="/turnee/create" class="btn btn-sm btn-primary">
                             <i class="bi bi-plus-lg me-1"></i> Adauga Turneu Nou
@@ -187,7 +192,8 @@
                 <h1 class="h2 fw-bold text-dark mb-1">
                     <i class="bi bi-trophy text-primary me-2"></i>Lista Turnee
                 </h1>
-                <p class="text-muted mb-0">Gestionează turneele active, taxele de participare și detaliile evenimentelor.</p>
+                <p class="text-muted mb-0">Gestionează turneele active, taxele de participare și detaliile evenimentelor.
+                <br><span class="badge mt-1" style="background:rgba(245,158,11,0.15);color:#b45309;font-size:0.7rem;font-weight:700;"><i class="bi bi-eye-slash me-1"></i>SOFT DELETE activ — turneele sterse logic (IsDeleted=true) nu apar aici</span></p>
             </div>
             <div>
                 <a href="/turnee/create" class="btn btn-primary shadow-sm">
@@ -237,6 +243,9 @@
                                         </a>
                                         <a href="/turnee/details/<%= t.Id %>" class="btn btn-sm btn-outline-info" title="Detalii Turneu">
                                             <i class="bi bi-eye me-1"></i>Details
+                                        </a>
+                                        <a href="/turnee/delete/<%= t.Id %>" class="btn btn-sm btn-outline-warning" title="Sterge Logic (Soft Delete)">
+                                            <i class="bi bi-eye-slash me-1"></i>Delete
                                         </a>
                                     </div>
                                 </td>

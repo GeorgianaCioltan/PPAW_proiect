@@ -6,18 +6,16 @@ const accessor = new TurneuAccessor();
 
 export class TurneuApiController {
     
-    // GET (Afișează toate entitățile)
+    // GET (Afișează toate entitățile - Exercitiul 2: exclude turneele sterse logic)
     async getAll(req: Request, res: Response) {
         const turnee = await accessor.getAll();
         
-        // Exercițiul 2: Funcția .map() acționează ca mapper-ul automat în Node.js, 
-        // transformând modelul bazei de date în noul TurneuApiDto.
         const mappedData = turnee.map(t => new TurneuApiDto(t.Id, t.NumeTurneu, t.TaxaStandardInscriere, t.Status!));
         
         res.status(200).json(mappedData);
     }
 
-    // GET by ID (Afișează detaliile despre o entitate)
+    // GET by ID (Afișează detaliile despre o entitate - Exercitiul 2: returneaza 404 daca e sters logic)
     async getById(req: Request, res: Response) {
         const id = parseInt(req.params.id);
         const turneu = await accessor.getById(id);
@@ -58,6 +56,23 @@ export class TurneuApiController {
             res.status(200).json({ mesaj: "Turneu actualizat", turneu: turneuActualizat });
         } catch (error) {
             res.status(400).json({ mesaj: "Eroare la actualizare. Posibil ID invalid." });
+        }
+    }
+
+    // DELETE - Exercitiul 2: SOFT DELETE - Marcheaza turneul ca sters (IsDeleted = true)
+    async softDelete(req: Request, res: Response) {
+        const id = parseInt(req.params.id);
+        
+        const turneuExistent = await accessor.getById(id);
+        if (!turneuExistent) {
+            return res.status(404).json({ mesaj: "Turneul nu a fost găsit sau este deja șters" });
+        }
+
+        try {
+            await accessor.softDelete(id);
+            res.status(200).json({ mesaj: `Turneul cu id=${id} a fost șters logic (soft delete). IsDeleted = true.` });
+        } catch (error) {
+            res.status(400).json({ mesaj: "Eroare la stergere. Posibil ID invalid." });
         }
     }
 }
