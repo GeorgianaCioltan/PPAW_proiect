@@ -3,14 +3,18 @@ import { PrismaClient } from '@prisma/client';
 export class TurneuAccessor {
   private prisma = new PrismaClient();
 
-  // Pentru acțiunea Index
+  // Exercitiul 2: Soft Delete - getAll returneaza DOAR turneele neststerse (IsDeleted = false)
   async getAll() {
-    return await this.prisma.turneu.findMany();
+    return await this.prisma.turneu.findMany({
+      where: { IsDeleted: false }
+    });
   }
 
-  // Pentru acțiunea Details și Edit (GET)
+  // Exercitiul 2: Soft Delete - getById returneaza turneu doar daca NU este sters logic
   async getById(id: number) {
-    return await this.prisma.turneu.findUnique({ where: { Id: id } });
+    return await this.prisma.turneu.findFirst({ 
+      where: { Id: id, IsDeleted: false } 
+    });
   }
 
   // Pentru acțiunea Create (POST) - AddEntity
@@ -23,6 +27,14 @@ export class TurneuAccessor {
     return await this.prisma.turneu.update({ 
       where: { Id: id }, 
       data 
+    });
+  }
+
+  // Exercitiul 2: SOFT DELETE - Marcheaza turneu ca sters (IsDeleted = true), nu il sterge fizic
+  async softDelete(id: number) {
+    return await this.prisma.turneu.update({
+      where: { Id: id },
+      data: { IsDeleted: true }
     });
   }
 }

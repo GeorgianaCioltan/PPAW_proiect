@@ -119,6 +119,7 @@ model Turneu {
   TaxaStandardInscriere Decimal                @db.Decimal(10, 2)
   Status                String?                @default("Programat") @db.VarChar(50)
   Reguli                String?
+  IsDeleted             Boolean                @default(false)
   FeedbackComportament  FeedbackComportament[]
   Inscriere             Inscriere[]
   Meci                  Meci[]
@@ -145,4 +146,12 @@ model Sponsor {
   Id          Int      @id @default(autoincrement())
   NumeSponsor String   @db.VarChar(100)
   SumaOferita Decimal? @db.Decimal(10, 2)
+  IsDeleted   Boolean  @default(false)
+}
+
+model Notificare {
+  Id         Int       @id @default(autoincrement())
+  Titlu      String    @db.VarChar(150)
+  Mesaj      String    @db.VarChar(500)
+  DataCreare DateTime? @default(now()) @db.Timestamp(6)
 }

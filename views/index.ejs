@@ -170,6 +170,16 @@
                             <i class="bi bi-card-checklist me-1"></i> Subscripții
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/sponsori">
+                            <i class="bi bi-patch-check me-1"></i> Sponsori
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" href="/notificari">
+                            <i class="bi bi-bell-fill me-1"></i> Notificări
+                        </a>
+                    </li>
                     <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
                         <a href="/turnee/create" class="btn btn-sm btn-primary">
                             <i class="bi bi-plus-lg me-1"></i> Adauga Turneu Nou
@@ -237,6 +247,9 @@
                                         </a>
                                         <a href="/turnee/details/<%= t.Id %>" class="btn btn-sm btn-outline-info" title="Detalii Turneu">
                                             <i class="bi bi-eye me-1"></i>Details
+                                        </a>
+                                        <a href="/turnee/delete/<%= t.Id %>" class="btn btn-sm btn-outline-warning" title="Sterge Logic (Soft Delete)">
+                                            <i class="bi bi-eye-slash me-1"></i>Delete
                                         </a>
                                     </div>
                                 </td>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista Sponsori - Tournament Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root { --brand-blue: #2e3192; --brand-cyan: #00aeef; --brand-magenta: #ec008c; }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; min-height: 100vh; display: flex; flex-direction: column; }
+        .navbar-custom { background: linear-gradient(135deg, #1b1c54 0%, #2e3192 100%); position: relative; }
+        .navbar-custom::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #00aeef 0%, #ec008c 50%, #f47b20 100%); }
+        .navbar-brand { font-weight: 800; color: #ffffff !important; }
+        .navbar-custom .nav-link { color: rgba(255,255,255,0.85) !important; font-weight: 500; padding: 0.5rem 1rem !important; border-radius: 0.5rem; transition: all 0.2s; }
+        .navbar-custom .nav-link:hover { color: #fff !important; background: rgba(255,255,255,0.12); }
+        .navbar-custom .nav-link.active { color: #fff !important; background: rgba(0,174,239,0.25); border: 1px solid rgba(0,174,239,0.4); font-weight: 600; }
+        .card-modern { background: #fff; border: 1px solid rgba(226,232,240,0.9); border-radius: 1rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); overflow: hidden; }
+        .btn-primary { background: linear-gradient(135deg, #2e3192 0%, #00aeef 100%); border: none; font-weight: 600; padding: 0.6rem 1.3rem; border-radius: 0.6rem; transition: all 0.2s; }
+        .btn-primary:hover { background: linear-gradient(135deg, #1b1c54 0%, #0098d3 100%); transform: translateY(-1px); }
+        .table th { background-color: #f8fafc; color: #475569; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 1rem 1.25rem; border-bottom: 2px solid #e2e8f0; }
+        .table td { padding: 1rem 1.25rem; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+        footer { margin-top: auto; border-top: 1px solid #e2e8f0; background: #fff; padding: 1.5rem 0; }
+        footer p { color: #94a3b8; font-size: 0.875rem; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-custom shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <span class="brand-pill" style="background: linear-gradient(135deg,#00aeef,#ec008c);color:#fff;font-size:0.9rem;font-weight:700;padding:0.25rem 0.6rem;border-radius:6px;margin-right:0.6rem;">TM</span>
+                Tournament Manager
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-lg-center">
+                    <li class="nav-item"><a class="nav-link" href="/turnee"><i class="bi bi-trophy me-1"></i>Turnee</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/inscrieri"><i class="bi bi-card-checklist me-1"></i>Subscripții</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/sponsori"><i class="bi bi-patch-check me-1"></i>Sponsori</a></li>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" href="/notificari">
+                            <i class="bi bi-bell-fill me-1"></i>Notificări
+                        </a>
+                    </li>
+                    <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
+                        <a href="/sponsori/create" class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Adaugă Sponsor
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container my-5 flex-grow-1">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+            <div>
+                <h1 class="h2 fw-bold text-dark mb-1">
+                    <i class="bi bi-patch-check text-primary me-2"></i>Lista Sponsori Activi
+                </h1>
+                <p class="text-muted mb-0">Gestionează sponsorii și parteneriatele financiare ale competiției.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/notificari" class="btn btn-outline-warning shadow-sm">
+                    <i class="bi bi-bell-fill me-1"></i> Notificări
+                </a>
+                <a href="/sponsori/create" class="btn btn-primary shadow-sm">
+                    <i class="bi bi-plus-circle me-1"></i> Adaugă Sponsor Nou
+                </a>
+            </div>
+        </div>
+
+        <div class="card card-modern shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col"><i class="bi bi-hash text-primary me-1"></i> ID</th>
+                            <th scope="col"><i class="bi bi-building me-1"></i> Nume Sponsor</th>
+                            <th scope="col"><i class="bi bi-cash-stack text-success me-1"></i> Suma Oferită</th>
+                            <th scope="col" class="text-end"><i class="bi bi-gear-fill text-secondary me-1"></i> Acțiuni</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (sponsori.length === 0) { %>
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                    Nu există sponsori activi în baza de date.
+                                </td>
+                            </tr>
+                        <% } %>
+                        <% sponsori.forEach(function(s) { %>
+                            <tr>
+                                <td class="text-muted fw-semibold">#<%= s.Id %></td>
+                                <td class="fw-semibold text-dark">
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-2 rounded-circle bg-primary bg-opacity-10 text-primary me-3">
+                                            <i class="bi bi-building"></i>
+                                        </div>
+                                        <%= s.NumeSponsor %>
+                                    </div>
+                                </td>
+                                <td>
+                                    <% if (s.SumaOferita) { %>
+                                        <span class="badge bg-light text-dark border px-3 py-2 fs-6 fw-semibold">
+                                            <%= Number(s.SumaOferita).toFixed(2) %> RON
+                                        </span>
+                                    <% } else { %>
+                                        <span class="text-muted fst-italic">Nedefinit</span>
+                                    <% } %>
+                                </td>
+                                <td class="text-end">
+                                    <a href="/sponsori/delete/<%= s.Id %>" class="btn btn-sm btn-outline-warning" title="Șterge Sponsor">
+                                        <i class="bi bi-trash3 me-1"></i>Delete
+                                    </a>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container text-center">
+            <p class="mb-0">© 2026 Tournament Manager • Platforma PPAW MVC</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
