@@ -1,7 +1,16 @@
 import { PrismaClient } from '@prisma/client';
+import { ITurneuAccessor } from './interfaces/turneu.accessor.interface';
 
-export class TurneuAccessor {
-  private prisma = new PrismaClient();
+interface TurneuAccessorDependencies {
+  prisma?: PrismaClient;
+}
+
+export class TurneuAccessor implements ITurneuAccessor {
+  private prisma: PrismaClient;
+
+  constructor(depsOrPrisma?: TurneuAccessorDependencies | PrismaClient) {
+    this.prisma = (depsOrPrisma as any)?.prisma ?? (depsOrPrisma instanceof PrismaClient ? depsOrPrisma : new PrismaClient());
+  }
 
   // Exercitiul 2: Soft Delete - getAll returneaza DOAR turneele neststerse (IsDeleted = false)
   async getAll() {

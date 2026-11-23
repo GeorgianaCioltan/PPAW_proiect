@@ -1,7 +1,16 @@
 import { PrismaClient } from '@prisma/client';
+import { IInscriereAccessor } from './interfaces/inscriere.accessor.interface';
 
-export class InscriereAccessor {
-    private prisma = new PrismaClient();
+interface InscriereAccessorDependencies {
+    prisma?: PrismaClient;
+}
+
+export class InscriereAccessor implements IInscriereAccessor {
+    private prisma: PrismaClient;
+
+    constructor(depsOrPrisma?: InscriereAccessorDependencies | PrismaClient) {
+        this.prisma = (depsOrPrisma as any)?.prisma ?? (depsOrPrisma instanceof PrismaClient ? depsOrPrisma : new PrismaClient());
+    }
 
     // Aduce înscrierile cu tot cu datele din Utilizator și Turneu (JOIN)
     async getAll() {

@@ -1,4 +1,5 @@
 import express from 'express';
+import { ContainerConfigurer } from './infrastructure/container.configurer';
 import { TurneuController } from './turneu.controller';
 import { InscriereController } from './inscriere.controller';
 import { TurneuApiController } from './turneu.api.controller';
@@ -7,12 +8,22 @@ import { NotificareController } from './notificare.controller';
 
 const app = express();
 
-// Instanțiem controllerele
-const turneuController = new TurneuController();
-const inscriereController = new InscriereController();
-const turneuApiController = new TurneuApiController();
-const sponsorController = new SponsorController();
-const notificareController = new NotificareController();
+// ==========================================
+// CONFIGURARE DEPENDENCY INJECTION (Laborator 10)
+// ==========================================
+const container = ContainerConfigurer.configureContainer();
+
+// Per-request scope middleware (esențial pentru Lifetime.SCOPED)
+app.use((req, res, next) => {
+    (req as any).scope = container.createScope();
+    next();
+});
+
+// Helper pentru rezolvarea Controller-ului din Scope-ul cererii curente
+function resolveController<T>(req: express.Request, name: string): T {
+    const scope = (req as any).scope || container;
+    return scope.resolve(name) as T;
+}
 
 app.set('view engine', 'ejs');
 
@@ -23,42 +34,42 @@ app.use(express.json()); // OBLIGATORIU PENTRU API (Lab 7) - Citește JSON din P
 // ==========================================
 // RUTE API (Laboratorul 7)
 // ==========================================
-app.get('/api/turnee', turneuApiController.getAll);
-app.get('/api/turnee/:id', turneuApiController.getById);
-app.post('/api/turnee', turneuApiController.create);
-app.put('/api/turnee/:id', turneuApiController.update);
+app.get('/api/turnee', (req, res) => resolveController<TurneuApiController>(req, 'turneuApiController').getAll(req, res));
+app.get('/api/turnee/:id', (req, res) => resolveController<TurneuApiController>(req, 'turneuApiController').getById(req, res));
+app.post('/api/turnee', (req, res) => resolveController<TurneuApiController>(req, 'turneuApiController').create(req, res));
+app.put('/api/turnee/:id', (req, res) => resolveController<TurneuApiController>(req, 'turneuApiController').update(req, res));
 
 // Lab 9 - Exercitiul 2: SOFT DELETE - API endpoint DELETE pentru Turneu
-app.delete('/api/turnee/:id', turneuApiController.softDelete);
+app.delete('/api/turnee/:id', (req, res) => resolveController<TurneuApiController>(req, 'turneuApiController').softDelete(req, res));
 
 // ==========================================
 // RUTE MVC (Laboratoarele 5 și 6)
 // ==========================================
-app.get('/turnee', turneuController.index);
-app.get('/turnee/create', turneuController.createGet);
-app.post('/turnee/create', turneuController.createPost);
-app.get('/turnee/edit/:id', turneuController.editGet);
-app.post('/turnee/edit/:id', turneuController.editPost);
-app.get('/turnee/details/:id', turneuController.details);
+app.get('/turnee', (req, res) => resolveController<TurneuController>(req, 'turneuController').index(req, res));
+app.get('/turnee/create', (req, res) => resolveController<TurneuController>(req, 'turneuController').createGet(req, res));
+app.post('/turnee/create', (req, res) => resolveController<TurneuController>(req, 'turneuController').createPost(req, res));
+app.get('/turnee/edit/:id', (req, res) => resolveController<TurneuController>(req, 'turneuController').editGet(req, res));
+app.post('/turnee/edit/:id', (req, res) => resolveController<TurneuController>(req, 'turneuController').editPost(req, res));
+app.get('/turnee/details/:id', (req, res) => resolveController<TurneuController>(req, 'turneuController').details(req, res));
 
 // Lab 9 - Exercitiul 2: SOFT DELETE - Rute MVC pentru stergerea logica a Turneului
-app.get('/turnee/delete/:id', turneuController.deleteGet);
-app.post('/turnee/delete/:id', turneuController.deletePost);
+app.get('/turnee/delete/:id', (req, res) => resolveController<TurneuController>(req, 'turneuController').deleteGet(req, res));
+app.post('/turnee/delete/:id', (req, res) => resolveController<TurneuController>(req, 'turneuController').deletePost(req, res));
 
-app.get('/inscrieri', inscriereController.index);
-app.get('/inscrieri/create', inscriereController.createGet);
-app.post('/inscrieri/create', inscriereController.createPost);
+app.get('/inscrieri', (req, res) => resolveController<InscriereController>(req, 'inscriereController').index(req, res));
+app.get('/inscrieri/create', (req, res) => resolveController<InscriereController>(req, 'inscriereController').createGet(req, res));
+app.post('/inscrieri/create', (req, res) => resolveController<InscriereController>(req, 'inscriereController').createPost(req, res));
 
 // Lab 9 - Exercițiul 2: Sponsori (Soft Delete - păstrare istoric financiar)
-app.get('/sponsori', sponsorController.index);
-app.get('/sponsori/create', sponsorController.createGet);
-app.post('/sponsori/create', sponsorController.createPost);
-app.get('/sponsori/delete/:id', sponsorController.deleteGet);
-app.post('/sponsori/delete/:id', sponsorController.deletePost);
+app.get('/sponsori', (req, res) => resolveController<SponsorController>(req, 'sponsorController').index(req, res));
+app.get('/sponsori/create', (req, res) => resolveController<SponsorController>(req, 'sponsorController').createGet(req, res));
+app.post('/sponsori/create', (req, res) => resolveController<SponsorController>(req, 'sponsorController').createPost(req, res));
+app.get('/sponsori/delete/:id', (req, res) => resolveController<SponsorController>(req, 'sponsorController').deleteGet(req, res));
+app.post('/sponsori/delete/:id', (req, res) => resolveController<SponsorController>(req, 'sponsorController').deletePost(req, res));
 
 // Lab 9 - Exercițiul 1: Panou Notificări (Hard Delete - generate la crearea unui turneu)
-app.get('/notificari', notificareController.index);
-app.post('/notificari/delete/:id', notificareController.deletePost); // Hard Delete fizic din DB
+app.get('/notificari', (req, res) => resolveController<NotificareController>(req, 'notificareController').index(req, res));
+app.post('/notificari/delete/:id', (req, res) => resolveController<NotificareController>(req, 'notificareController').deletePost(req, res)); // Hard Delete fizic din DB
 
 app.get('/', (req, res) => res.redirect('/turnee'));
 
@@ -67,9 +78,11 @@ app.get('/', (req, res) => res.redirect('/turnee'));
 // ==========================================
 app.get('/api-dashboard', (req, res) => res.render('api-dashboard'));
 
-app.listen(3000, () => {
-    console.log('Server pornit pe portul 3000');
-    console.log('-> Lab 9 Hard Delete (Sponsor): http://localhost:3000/sponsori');
-    console.log('-> Lab 9 Soft Delete (Turneu) MVC: http://localhost:3000/turnee');
-    console.log('-> Lab 9 Soft Delete (Turneu) API: DELETE http://localhost:3000/api/turnee/:id');
+const PORT = 3000;
+app.listen(PORT, () => {
+    console.log(`Server pornit pe portul ${PORT}`);
+    console.log(`-> Lab 10 Business Layer & DI Container activat!`);
+    console.log(`-> Lab 9 Hard Delete (Sponsor): http://localhost:${PORT}/sponsori`);
+    console.log(`-> Lab 9 Soft Delete (Turneu) MVC: http://localhost:${PORT}/turnee`);
+    console.log(`-> Lab 9 Soft Delete (Turneu) API: DELETE http://localhost:${PORT}/api/turnee/:id`);
 });

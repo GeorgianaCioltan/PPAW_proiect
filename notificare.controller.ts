@@ -1,20 +1,30 @@
 import { Request, Response } from 'express';
-import { NotificareAccessor } from './notificare.accessor';
+import { INotificareAccessor } from './interfaces/notificare.accessor.interface';
 
-const accessor = new NotificareAccessor();
+interface NotificareControllerDependencies {
+  notificareAccessor: INotificareAccessor;
+}
 
 export class NotificareController {
+  private notificareAccessor: INotificareAccessor;
 
-    // 1. INDEX - Afișează panoul de notificări
-    async index(req: Request, res: Response) {
-        const notificari = await accessor.getAll();
-        res.render('notificari/index', { notificari });
-    }
+  constructor(depsOrAccessor: NotificareControllerDependencies | INotificareAccessor) {
+    this.notificareAccessor = (depsOrAccessor as any)?.notificareAccessor ?? (depsOrAccessor as INotificareAccessor);
 
-    // 2. HARD DELETE (POST) - Șterge fizic notificarea din baza de date
-    async deletePost(req: Request, res: Response) {
-        const id = parseInt(req.params.id as string);
-        await accessor.hardDelete(id);
-        res.redirect('/notificari');
-    }
+    this.index = this.index.bind(this);
+    this.deletePost = this.deletePost.bind(this);
+  }
+
+  // 1. INDEX - Afișează panoul de notificări
+  async index(req: Request, res: Response) {
+    const notificari = await this.notificareAccessor.getAll();
+    res.render('notificari/index', { notificari });
+  }
+
+  // 2. HARD DELETE (POST) - Șterge fizic notificarea din baza de date
+  async deletePost(req: Request, res: Response) {
+    const id = parseInt(req.params.id as string);
+    await this.notificareAccessor.hardDelete(id);
+    res.redirect('/notificari');
+  }
 }

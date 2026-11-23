@@ -1,7 +1,16 @@
 import { PrismaClient } from '@prisma/client';
+import { INotificareAccessor } from './interfaces/notificare.accessor.interface';
 
-export class NotificareAccessor {
-    private prisma = new PrismaClient();
+interface NotificareAccessorDependencies {
+    prisma?: PrismaClient;
+}
+
+export class NotificareAccessor implements INotificareAccessor {
+    private prisma: PrismaClient;
+
+    constructor(depsOrPrisma?: NotificareAccessorDependencies | PrismaClient) {
+        this.prisma = (depsOrPrisma as any)?.prisma ?? (depsOrPrisma instanceof PrismaClient ? depsOrPrisma : new PrismaClient());
+    }
 
     // Aduce toate notificările ordonate descrescător după dată
     async getAll() {

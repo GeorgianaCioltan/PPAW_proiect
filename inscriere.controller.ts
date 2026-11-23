@@ -1,49 +1,36 @@
 import { Request, Response } from 'express';
-import { InscriereAccessor } from './inscriere.accesor';
-import { InscriereIndexViewModel, InscriereCreateViewModel } from './inscriere.model';
+import { IInscriereService } from './interfaces/inscriere.service.interface';
 
-const accessor = new InscriereAccessor();
+interface InscriereControllerDependencies {
+  inscriereService: IInscriereService;
+}
 
 export class InscriereController {
-    
-    // 1. INDEX - Administrare Subscripții
-    async index(req: Request, res: Response) {
-        const inscrieri = await accessor.getAll();
-        
-        // Mapăm datele din DB în modelul nostru complex care are câmpuri din 3 tabele
-        const viewModels = inscrieri.map(i => new InscriereIndexViewModel(
-            i.Id,
-            i.Utilizator.Username, // Luăm Numele, nu ID-ul
-            i.Turneu.NumeTurneu,   // Luăm Titlul turneului, nu ID-ul
-            Number(i.TaxaFinala),
-            i.StatusPlata || 'Neplatit'
-        ));
+  private inscriereService: IInscriereService;
 
-        res.render('inscrieri/index', { inscrieri: viewModels });
-    }
+  constructor(depsOrService: InscriereControllerDependencies | IInscriereService) {
+    this.inscriereService = (depsOrService as any)?.inscriereService ?? (depsOrService as IInscriereService);
 
-    // 2. CREATE (GET) - Afișează formularul complex
-    async createGet(req: Request, res: Response) {
-        const options = await accessor.getCreateOptions();
-        
-        // Creăm modelul special de Create cerut de profesoară
-        const createViewModel = new InscriereCreateViewModel(options.utilizatori, options.turnee);
-        
-        res.render('inscrieri/create', { model: createViewModel });
-    }
+    this.index = this.index.bind(this);
+    this.createGet = this.createGet.bind(this);
+    this.createPost = this.createPost.bind(this);
+  }
 
-    // 3. CREATE (POST) - Salvează datele din formular
-    async createPost(req: Request, res: Response) {
-        const { TurneuId, UtilizatorId, TaxaStandard } = req.body;
-        
-        await accessor.addEntity({
-            TurneuId: parseInt(TurneuId),
-            UtilizatorId: parseInt(UtilizatorId),
-            TaxaStandard: parseFloat(TaxaStandard),
-            TaxaFinala: parseFloat(TaxaStandard), // Fără discount momentan
-            StatusPlata: 'Neplatit'
-        });
+  // 1. INDEX - Administrare Subscripții (ViewModele preparate de Service)
+  async index(req: Request, res: Response) {
+    const inscrieri = await this.inscriereService.getAllForIndex();
+    res.render('inscrieri/index', { inscrieri });
+  }
 
-        res.redirect('/inscrieri');
-    }
+  // 2. CREATE (GET) - Afișează formularul complex cu datele pregătite de Service
+  async createGet(req: Request, res: Response) {
+    const createViewModel = await this.inscriereService.getCreateViewModel();
+    res.render('inscrieri/create', { model: createViewModel });
+  }
+
+  // 3. CREATE (POST) - Delegă salvarea către Service
+  async createPost(req: Request, res: Response) {
+    await this.inscriereService.createInscriere(req.body);
+    res.redirect('/inscrieri');
+  }
 }
