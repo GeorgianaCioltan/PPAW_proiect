@@ -1,7 +1,16 @@
 import { PrismaClient } from '@prisma/client';
+import { ISponsorAccessor } from './interfaces/sponsor.accessor.interface';
 
-export class SponsorAccessor {
-    private prisma = new PrismaClient();
+interface SponsorAccessorDependencies {
+    prisma?: PrismaClient;
+}
+
+export class SponsorAccessor implements ISponsorAccessor {
+    private prisma: PrismaClient;
+
+    constructor(depsOrPrisma?: SponsorAccessorDependencies | PrismaClient) {
+        this.prisma = (depsOrPrisma as any)?.prisma ?? (depsOrPrisma instanceof PrismaClient ? depsOrPrisma : new PrismaClient());
+    }
 
     // Exercitiul 2: Soft Delete - returneaza DOAR sponsorii activi (IsDeleted = false)
     async getAll() {

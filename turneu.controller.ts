@@ -1,29 +1,39 @@
 import { Request, Response } from 'express';
-import { TurneuAccessor } from './turneu.accessor';
-import { TurneuViewModel } from './turneu.model';
-import { NotificareAccessor } from './notificare.accessor';
+import { ITurneuService } from './interfaces/turneu.service.interface';
 
-const accessor = new TurneuAccessor();
-const notificareAccessor = new NotificareAccessor();
+interface TurneuControllerDependencies {
+  turneuService: ITurneuService;
+}
 
 export class TurneuController {
-  
-  // 1. INDEX - Afișează toate turneele (Exercitiul 2: exclude turneele cu IsDeleted = true)
+  private turneuService: ITurneuService;
+
+  constructor(depsOrService: TurneuControllerDependencies | ITurneuService) {
+    this.turneuService = (depsOrService as any)?.turneuService ?? (depsOrService as ITurneuService);
+
+    // Binding metode pentru păstrarea contextului 'this'
+    this.index = this.index.bind(this);
+    this.details = this.details.bind(this);
+    this.createGet = this.createGet.bind(this);
+    this.createPost = this.createPost.bind(this);
+    this.editGet = this.editGet.bind(this);
+    this.editPost = this.editPost.bind(this);
+    this.deleteGet = this.deleteGet.bind(this);
+    this.deletePost = this.deletePost.bind(this);
+  }
+
+  // 1. INDEX - Afișează toate turneele (exclude cele cu IsDeleted = true)
   async index(req: Request, res: Response) {
-    const turnee = await accessor.getAll();
-    // Mapare către ViewModel
-    const viewModels = turnee.map(t => new TurneuViewModel(t.Id, t.NumeTurneu, Number(t.TaxaStandardInscriere), t.Status || ''));
-    res.render('index', { turnee: viewModels });
+    const turnee = await this.turneuService.getAllViewModels();
+    res.render('index', { turnee });
   }
 
   // 2. DETAILS - Afișează detalii pentru un turneu
   async details(req: Request, res: Response) {
     const id = parseInt(req.params.id);
-    const turneu = await accessor.getById(id);
+    const turneu = await this.turneuService.getViewModelById(id);
     if (!turneu) return res.status(404).send('Turneu inexistent');
-    
-    const viewModel = new TurneuViewModel(turneu.Id, turneu.NumeTurneu, Number(turneu.TaxaStandardInscriere), turneu.Status || '');
-    res.render('details', { turneu: viewModel });
+    res.render('details', { turneu });
   }
 
   // 3. CREATE (GET) - Afișează formularul gol
@@ -31,57 +41,43 @@ export class TurneuController {
     res.render('create');
   }
 
-  // 4. CREATE (POST) - Salvează datele din formular și adaugă notificare
+  // 4. CREATE (POST) - Salvează datele din formular și adaugă notificare prin Service
   async createPost(req: Request, res: Response) {
-    const { NumeTurneu, TaxaStandardInscriere, Status, EstePublic } = req.body;
-    await accessor.addEntity({
-      NumeTurneu,
-      TaxaStandardInscriere: parseFloat(TaxaStandardInscriere),
-      Status,
-      JocId: 1 // Hardcodat temporar pentru exemplul MVC
-    });
-
-    // Se adaugă automat o notificare când se creează un turneu nou
-    await notificareAccessor.addNotificare(
-      'Turneu Nou Adăugat',
-      `Turneul "${NumeTurneu}" a fost programat cu succes (Taxă: ${TaxaStandardInscriere} RON, Status: ${Status || 'Programat'}).`
-    );
-
-    res.redirect('/turnee'); // Ne întoarcem la Index
+    await this.turneuService.createFromMvc(req.body);
+    res.redirect('/turnee');
   }
 
   // 5. EDIT (GET) - Afișează formularul completat cu datele existente
   async editGet(req: Request, res: Response) {
     const id = parseInt(req.params.id);
-    const turneu = await accessor.getById(id);
+    const turneu = await this.turneuService.getRawById(id);
+    if (!turneu) return res.status(404).send('Turneu inexistent');
     res.render('edit', { turneu });
   }
 
-  // 6. EDIT (POST) - Salvează modificările
+  // 6. EDIT (POST) - Salvează modificările prin Service
   async editPost(req: Request, res: Response) {
     const id = parseInt(req.params.id);
-    const { NumeTurneu, TaxaStandardInscriere, Status } = req.body;
-    await accessor.updateEntity(id, {
-      NumeTurneu,
-      TaxaStandardInscriere: parseFloat(TaxaStandardInscriere),
-      Status
-    });
+    await this.turneuService.updateFromMvc(id, req.body);
     res.redirect('/turnee');
   }
 
-  // 7. DELETE (GET) - Exercitiul 2: Pagina de confirmare stergere logica
+  // 7. DELETE (GET) - Pagina de confirmare ștergere logică
   async deleteGet(req: Request, res: Response) {
     const id = parseInt(req.params.id);
-    const turneu = await accessor.getById(id);
+    const turneu = await this.turneuService.getViewModelById(id);
     if (!turneu) return res.status(404).send('Turneu inexistent');
-    const viewModel = new TurneuViewModel(turneu.Id, turneu.NumeTurneu, Number(turneu.TaxaStandardInscriere), turneu.Status || '');
-    res.render('turnee/delete', { turneu: viewModel });
+    res.render('turnee/delete', { turneu });
   }
 
-  // 8. DELETE (POST) - Exercitiul 2: SOFT DELETE - Seteaza IsDeleted = true (nu sterge fizic)
+  // 8. DELETE (POST) - SOFT DELETE: Marchează IsDeleted = true prin Service
   async deletePost(req: Request, res: Response) {
     const id = parseInt(req.params.id);
-    await accessor.softDelete(id);
-    res.redirect('/turnee');
+    try {
+      await this.turneuService.softDelete(id);
+      res.redirect('/turnee');
+    } catch (error) {
+      res.status(404).send('Turneu inexistent sau deja șters');
+    }
   }
 }

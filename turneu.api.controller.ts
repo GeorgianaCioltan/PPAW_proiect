@@ -1,86 +1,66 @@
 import { Request, Response } from 'express';
-import { TurneuAccessor } from './turneu.accessor';
-import { TurneuApiDto } from './turneu.dto';
-import { NotificareAccessor } from './notificare.accessor';
+import { ITurneuService } from './interfaces/turneu.service.interface';
 
-const accessor = new TurneuAccessor();
-const notificareAccessor = new NotificareAccessor();
+interface TurneuApiControllerDependencies {
+  turneuService: ITurneuService;
+}
 
 export class TurneuApiController {
-    
-    // GET (Afișează toate entitățile - Exercitiul 2: exclude turneele sterse logic)
-    async getAll(req: Request, res: Response) {
-        const turnee = await accessor.getAll();
-        
-        const mappedData = turnee.map(t => new TurneuApiDto(t.Id, t.NumeTurneu, t.TaxaStandardInscriere, t.Status!));
-        
-        res.status(200).json(mappedData);
+  private turneuService: ITurneuService;
+
+  constructor(depsOrService: TurneuApiControllerDependencies | ITurneuService) {
+    this.turneuService = (depsOrService as any)?.turneuService ?? (depsOrService as ITurneuService);
+
+    this.getAll = this.getAll.bind(this);
+    this.getById = this.getById.bind(this);
+    this.create = this.create.bind(this);
+    this.update = this.update.bind(this);
+    this.softDelete = this.softDelete.bind(this);
+  }
+
+  // GET (Afișează toate entitățile - transformate în DTO securizat în Service)
+  async getAll(req: Request, res: Response) {
+    const mappedData = await this.turneuService.getAllApiDtos();
+    res.status(200).json(mappedData);
+  }
+
+  // GET by ID (Afișează detaliile despre o entitate - returnat ca DTO)
+  async getById(req: Request, res: Response) {
+    const id = parseInt(req.params.id);
+    const mappedData = await this.turneuService.getApiDtoById(id);
+
+    if (!mappedData) {
+      return res.status(404).json({ mesaj: "Turneul nu a fost găsit" });
     }
 
-    // GET by ID (Afișează detaliile despre o entitate - Exercitiul 2: returneaza 404 daca e sters logic)
-    async getById(req: Request, res: Response) {
-        const id = parseInt(req.params.id);
-        const turneu = await accessor.getById(id);
-        
-        if (!turneu) {
-            return res.status(404).json({ mesaj: "Turneul nu a fost găsit" });
-        }
-        
-        const mappedData = new TurneuApiDto(turneu.Id, turneu.NumeTurneu, turneu.TaxaStandardInscriere, turneu.Status!);
-        res.status(200).json(mappedData);
+    res.status(200).json(mappedData);
+  }
+
+  // POST (Adaugă o entitate prin DTO)
+  async create(req: Request, res: Response) {
+    const turneuNou = await this.turneuService.createFromApi(req.body);
+    res.status(201).json({ mesaj: "Turneu creat cu succes", turneu: turneuNou });
+  }
+
+  // PUT (Actualizează o entitate prin DTO)
+  async update(req: Request, res: Response) {
+    const id = parseInt(req.params.id);
+    try {
+      const turneuActualizat = await this.turneuService.updateFromApi(id, req.body);
+      res.status(200).json({ mesaj: "Turneu actualizat", turneu: turneuActualizat });
+    } catch (error) {
+      res.status(400).json({ mesaj: "Eroare la actualizare. Posibil ID invalid." });
     }
+  }
 
-    // POST (Adaugă o entitate) - Datele vin în Body-ul request-ului
-    async create(req: Request, res: Response) {
-        const { NumeTurneu, TaxaStandardInscriere, Status, JocId } = req.body;
-        
-        const turneuNou = await accessor.addEntity({
-            NumeTurneu,
-            TaxaStandardInscriere: parseFloat(TaxaStandardInscriere),
-            Status,
-            JocId: JocId || 1 // Fallback la 1 dacă nu e trimis
-        });
-        
-        // Adăugare automată notificare în sistem
-        await notificareAccessor.addNotificare(
-            'Turneu Nou Adăugat (API)',
-            `Turneul "${NumeTurneu}" a fost creat prin API (Taxă: ${TaxaStandardInscriere} RON).`
-        );
-
-        res.status(201).json({ mesaj: "Turneu creat cu succes", turneu: turneuNou });
+  // DELETE - SOFT DELETE: Marchează turneul ca șters (IsDeleted = true)
+  async softDelete(req: Request, res: Response) {
+    const id = parseInt(req.params.id);
+    try {
+      await this.turneuService.softDelete(id);
+      res.status(200).json({ mesaj: `Turneul cu id=${id} a fost șters logic (soft delete). IsDeleted = true.` });
+    } catch (error: any) {
+      res.status(404).json({ mesaj: error?.message || "Turneul nu a fost găsit sau este deja șters" });
     }
-
-    // PUT (Actualizează o entitate) - Datele vin în Body-ul request-ului
-    async update(req: Request, res: Response) {
-        const id = parseInt(req.params.id);
-        const { NumeTurneu, TaxaStandardInscriere, Status } = req.body;
-        
-        try {
-            const turneuActualizat = await accessor.updateEntity(id, {
-                NumeTurneu,
-                TaxaStandardInscriere: parseFloat(TaxaStandardInscriere),
-                Status
-            });
-            res.status(200).json({ mesaj: "Turneu actualizat", turneu: turneuActualizat });
-        } catch (error) {
-            res.status(400).json({ mesaj: "Eroare la actualizare. Posibil ID invalid." });
-        }
-    }
-
-    // DELETE - Exercitiul 2: SOFT DELETE - Marcheaza turneul ca sters (IsDeleted = true)
-    async softDelete(req: Request, res: Response) {
-        const id = parseInt(req.params.id);
-        
-        const turneuExistent = await accessor.getById(id);
-        if (!turneuExistent) {
-            return res.status(404).json({ mesaj: "Turneul nu a fost găsit sau este deja șters" });
-        }
-
-        try {
-            await accessor.softDelete(id);
-            res.status(200).json({ mesaj: `Turneul cu id=${id} a fost șters logic (soft delete). IsDeleted = true.` });
-        } catch (error) {
-            res.status(400).json({ mesaj: "Eroare la stergere. Posibil ID invalid." });
-        }
-    }
+  }
 }
