@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { ISponsorAccessor } from './interfaces/sponsor.accessor.interface';
+import { LogManager } from './infrastructure/logger.service';
 
 interface SponsorControllerDependencies {
   sponsorAccessor: ISponsorAccessor;
@@ -7,6 +8,7 @@ interface SponsorControllerDependencies {
 
 export class SponsorController {
   private sponsorAccessor: ISponsorAccessor;
+  private readonly logger = LogManager.getCurrentClassLogger('SponsorController');
 
   constructor(depsOrAccessor: SponsorControllerDependencies | ISponsorAccessor) {
     this.sponsorAccessor = (depsOrAccessor as any)?.sponsorAccessor ?? (depsOrAccessor as ISponsorAccessor);
@@ -20,37 +22,65 @@ export class SponsorController {
 
   // 1. INDEX - Afișează sponsorii activi (IsDeleted = false)
   async index(req: Request, res: Response) {
-    const sponsori = await this.sponsorAccessor.getAll();
-    res.render('sponsori/index', { sponsori });
+    try {
+      this.logger.info('GET /sponsori - listare sponsori activi');
+      const sponsori = await this.sponsorAccessor.getAll();
+      res.render('sponsori/index', { sponsori });
+    } catch (error) {
+      this.logger.error(error, 'Error on getting sponsori from db');
+      res.status(500).send('Eroare la încărcarea sponsorilor');
+    }
   }
 
   // 2. CREATE (GET) - Afișează formularul gol
   createGet(req: Request, res: Response) {
+    this.logger.debug('GET /sponsori/create');
     res.render('sponsori/create');
   }
 
   // 3. CREATE (POST) - Salvează datele din formular
   async createPost(req: Request, res: Response) {
     const { NumeSponsor, SumaOferita } = req.body;
-    await this.sponsorAccessor.addEntity({
-      NumeSponsor,
-      SumaOferita: SumaOferita ? parseFloat(SumaOferita) : null
-    });
-    res.redirect('/sponsori');
+    try {
+      this.logger.info(`POST /sponsori/create -> NumeSponsor="${NumeSponsor}"`);
+      await this.sponsorAccessor.addEntity({
+        NumeSponsor,
+        SumaOferita: SumaOferita ? parseFloat(SumaOferita) : null
+      });
+      res.redirect('/sponsori');
+    } catch (error) {
+      this.logger.error(error, `Error on creating sponsor "${NumeSponsor}"`);
+      res.status(500).send('Eroare la crearea sponsorului');
+    }
   }
 
   // 4. DELETE (GET) - Pagină de confirmare soft delete
   async deleteGet(req: Request, res: Response) {
     const id = parseInt(req.params.id as string);
-    const sponsor = await this.sponsorAccessor.getById(id);
-    if (!sponsor) return res.status(404).send('Sponsor inexistent');
-    res.render('sponsori/delete', { sponsor });
+    try {
+      this.logger.debug(`GET /sponsori/delete/${id}`);
+      const sponsor = await this.sponsorAccessor.getById(id);
+      if (!sponsor) {
+        this.logger.warn(`Sponsor inexistent id=${id} la /sponsori/delete`);
+        return res.status(404).send('Sponsor inexistent');
+      }
+      res.render('sponsori/delete', { sponsor });
+    } catch (error) {
+      this.logger.error(error, `Error on getting sponsor id=${id} for delete`);
+      res.status(500).send('Eroare la încărcarea confirmării');
+    }
   }
 
   // 5. DELETE (POST) - SOFT DELETE: setează IsDeleted = true, păstrând istoricul financiar
   async deletePost(req: Request, res: Response) {
     const id = parseInt(req.params.id as string);
-    await this.sponsorAccessor.softDelete(id);
-    res.redirect('/sponsori');
+    try {
+      this.logger.info(`POST /sponsori/delete/${id} (soft delete)`);
+      await this.sponsorAccessor.softDelete(id);
+      res.redirect('/sponsori');
+    } catch (error) {
+      this.logger.error(error, `Error on soft deleting sponsor id=${id}`);
+      res.status(500).send('Eroare la ștergerea sponsorului');
+    }
   }
 }

@@ -7,6 +7,10 @@ import { InscriereAccessor } from '../inscriere.accesor';
 import { NotificareAccessor } from '../notificare.accessor';
 import { SponsorAccessor } from '../sponsor.accessor';
 
+// Infrastructure (Cache & Logging - Laborator 11)
+import { MemoryCacheService } from './memory-cache.service';
+import { LogManager } from './logger.service';
+
 // Services (Business Layer)
 import { TurneuService } from '../services/turneu.service';
 import { InscriereService } from '../services/inscriere.service';
@@ -30,18 +34,21 @@ export const CURRENT_LIFETIME = Lifetime.SCOPED;
 
 export class ContainerConfigurer {
   private static container: AwilixContainer;
+  private static readonly logger = LogManager.getCurrentClassLogger('ContainerConfigurer');
 
   public static configureContainer(serviceLifetime: Lifetime = CURRENT_LIFETIME): AwilixContainer {
     const container = createContainer();
 
-    console.log(`[DI Container] Configurare container cu Service Lifetime = ${serviceLifetime}`);
+    this.logger.info(`Configurare DI container cu Service Lifetime = ${serviceLifetime}`);
 
     // ==========================================
-    // 1. Prisma Client (Database Context)
-    // Înregistrat ca Singleton (o singură conexiune la baza de date)
+    // 1. Prisma Client (Database Context) & MemoryCache (Lab 11)
+    // Înregistrate ca Singleton
     // ==========================================
     container.register({
-      prisma: asValue(new PrismaClient())
+      prisma: asValue(new PrismaClient()),
+      cacheTime: asValue(60),
+      cacheManager: asClass(MemoryCacheService).singleton()
     });
 
     // ==========================================

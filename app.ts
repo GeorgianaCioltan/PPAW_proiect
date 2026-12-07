@@ -1,5 +1,6 @@
 import express from 'express';
 import { ContainerConfigurer } from './infrastructure/container.configurer';
+import { LogManager } from './infrastructure/logger.service';
 import { TurneuController } from './turneu.controller';
 import { InscriereController } from './inscriere.controller';
 import { TurneuApiController } from './turneu.api.controller';
@@ -7,6 +8,7 @@ import { SponsorController } from './sponsor.controller';
 import { NotificareController } from './notificare.controller';
 
 const app = express();
+const logger = LogManager.getCurrentClassLogger('App');
 
 // ==========================================
 // CONFIGURARE DEPENDENCY INJECTION (Laborator 10)
@@ -80,8 +82,11 @@ app.get('/api-dashboard', (req, res) => res.render('api-dashboard'));
 
 const PORT = 3000;
 app.listen(PORT, () => {
+    logger.info(`Server pornit pe portul ${PORT}`);
+    logger.info('Lab 11 MemoryCache & Winston Logging activat!');
     console.log(`Server pornit pe portul ${PORT}`);
     console.log(`-> Lab 10 Business Layer & DI Container activat!`);
+    console.log(`-> Lab 11 MemoryCache & Logging (logs/log.txt + rotație zilnică) activat!`);
     console.log(`-> Lab 9 Hard Delete (Sponsor): http://localhost:${PORT}/sponsori`);
     console.log(`-> Lab 9 Soft Delete (Turneu) MVC: http://localhost:${PORT}/turnee`);
     console.log(`-> Lab 9 Soft Delete (Turneu) API: DELETE http://localhost:${PORT}/api/turnee/:id`);
