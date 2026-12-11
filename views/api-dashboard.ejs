@@ -1,186 +1,5 @@
-<!DOCTYPE html>
-<html lang="ro">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>API Dashboard - Tournament Manager</title>
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <style>
-        :root {
-            --brand-blue: #2e3192;
-            --brand-blue-dark: #1b1c54;
-            --brand-cyan: #00aeef;
-            --brand-magenta: #ec008c;
-            --brand-green: #7ac143;
-            --brand-orange: #f47b20;
-        }
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-        /* ── Navbar ── */
-        .navbar-custom {
-            background: linear-gradient(135deg, #1b1c54 0%, #2e3192 100%);
-            position: relative;
-        }
-        .navbar-custom::after {
-            content: '';
-            position: absolute;
-            bottom: 0; left: 0; right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, #00aeef 0%, #ec008c 50%, #f47b20 100%);
-        }
-        .navbar-brand { font-weight: 800; letter-spacing: -0.5px; color: #ffffff !important; }
-        .brand-pill {
-            background: linear-gradient(135deg, #00aeef, #ec008c);
-            color: #fff; font-size: .9rem; font-weight: 700;
-            padding: .25rem .6rem; border-radius: 6px; margin-right: .6rem;
-            display: inline-flex; align-items: center; justify-content: center;
-        }
-        .navbar-custom .nav-link {
-            color: rgba(255,255,255,.85) !important; font-weight: 500;
-            padding: .5rem 1rem !important; border-radius: .5rem; transition: all .2s ease;
-        }
-        .navbar-custom .nav-link:hover { color: #fff !important; background: rgba(255,255,255,.12); }
-        .navbar-custom .nav-link.active {
-            color: #fff !important; background: rgba(0,174,239,.25);
-            border: 1px solid rgba(0,174,239,.4); font-weight: 600;
-        }
-        /* ── Cards ── */
-        .card-modern {
-            background: #fff; border: 1px solid rgba(226,232,240,.9);
-            border-radius: 1rem;
-            box-shadow: 0 10px 25px -5px rgba(0,0,0,.05), 0 8px 10px -6px rgba(0,0,0,.03);
-            overflow: hidden;
-        }
-        .card-header-modern {
-            background: #fff; border-bottom: 1px solid #f1f5f9; padding: 1.25rem 1.5rem;
-        }
-        /* ── Stat badges ── */
-        .stat-badge {
-            display: inline-flex; align-items: center; gap: .4rem;
-            padding: .35rem .9rem; border-radius: 2rem; font-weight: 600; font-size: .8rem;
-        }
-        .stat-get    { background: rgba(0,174,239,.1);  color: #0077a8; border: 1px solid rgba(0,174,239,.3); }
-        .stat-post   { background: rgba(122,193,67,.1); color: #3d7a00; border: 1px solid rgba(122,193,67,.3); }
-        .stat-put    { background: rgba(244,123,32,.1); color: #9b4b00; border: 1px solid rgba(244,123,32,.3); }
-        /* ── Buttons ── */
-        .btn-primary {
-            background: linear-gradient(135deg, #2e3192 0%, #00aeef 100%);
-            border: none; font-weight: 600; padding: .6rem 1.3rem;
-            border-radius: .6rem; box-shadow: 0 4px 12px rgba(0,174,239,.25); transition: all .2s ease;
-        }
-        .btn-primary:hover {
-            background: linear-gradient(135deg, #1b1c54 0%, #0098d3 100%);
-            box-shadow: 0 6px 16px rgba(0,174,239,.35); transform: translateY(-1px);
-        }
-        .btn-success-custom {
-            background: linear-gradient(135deg, #3d7a00 0%, #7ac143 100%);
-            border: none; font-weight: 600; border-radius: .6rem;
-            box-shadow: 0 4px 12px rgba(122,193,67,.25); color: #fff; transition: all .2s ease;
-        }
-        .btn-success-custom:hover {
-            opacity: .9; transform: translateY(-1px); color: #fff;
-        }
-        .btn-warning-custom {
-            background: linear-gradient(135deg, #9b4b00 0%, #f47b20 100%);
-            border: none; font-weight: 600; border-radius: .6rem;
-            box-shadow: 0 4px 12px rgba(244,123,32,.25); color: #fff; transition: all .2s ease;
-        }
-        .btn-warning-custom:hover { opacity: .9; transform: translateY(-1px); color: #fff; }
-        /* ── Table ── */
-        .table th {
-            background-color: #f8fafc; color: #475569; font-weight: 600;
-            font-size: .82rem; text-transform: uppercase; letter-spacing: .5px;
-            padding: .9rem 1.1rem; border-bottom: 2px solid #e2e8f0;
-        }
-        .table td { padding: 1rem 1.1rem; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
-        .table-hover tbody tr:hover { background-color: rgba(0,174,239,.04); }
-        /* ── Form controls ── */
-        .form-label { font-weight: 600; color: #334155; margin-bottom: .4rem; font-size: .9rem; }
-        .form-control, .form-select {
-            border-radius: .6rem; border: 1.5px solid #e2e8f0;
-            padding: .6rem .9rem; font-size: .9rem; transition: border-color .2s ease, box-shadow .2s ease;
-        }
-        .form-control:focus, .form-select:focus {
-            border-color: #00aeef; box-shadow: 0 0 0 4px rgba(0,174,239,.12);
-        }
-        /* ── Toast / alert area ── */
-        #toast-container { position: fixed; top: 1.2rem; right: 1.2rem; z-index: 1090; min-width: 300px; }
-        .toast-custom {
-            border-radius: .75rem; border: none;
-            box-shadow: 0 8px 25px rgba(0,0,0,.12); font-size: .88rem;
-        }
-        /* ── Loading spinner overlay ── */
-        .spinner-overlay {
-            position: absolute; inset: 0;
-            background: rgba(248,250,252,.7); border-radius: 1rem;
-            display: flex; align-items: center; justify-content: center; z-index: 10;
-        }
-        /* ── Section dividers ── */
-        .section-label {
-            font-size: .72rem; font-weight: 700; text-transform: uppercase;
-            letter-spacing: 1px; color: #94a3b8; margin-bottom: .75rem;
-        }
-        /* ── Empty state ── */
-        .empty-state { padding: 3rem 1rem; text-align: center; color: #94a3b8; }
-        .empty-state i { font-size: 2.5rem; margin-bottom: .75rem; display: block; }
-        /* ── Footer ── */
-        footer {
-            margin-top: auto; border-top: 1px solid #e2e8f0;
-            background: #fff; padding: 1.5rem 0; color: #64748b; font-size: .875rem;
-        }
-        /* ── Status badge coloring ── */
-        .status-badge-Programat     { background: rgba(0,174,239,.1);  color: #005f80;  border: 1px solid rgba(0,174,239,.3); }
-        .status-badge-InDesfasurare { background: rgba(122,193,67,.1); color: #3d7a00;  border: 1px solid rgba(122,193,67,.3); }
-        .status-badge-Finalizat     { background: rgba(100,116,139,.1);color: #475569;  border: 1px solid rgba(100,116,139,.3); }
-    </style>
-</head>
-<body>
-    <!-- ====================== NAVBAR ====================== -->
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom py-3">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center" href="/turnee">
-                <span class="brand-pill"><i class="bi bi-trophy-fill"></i></span>
-                <span>Tournament Manager</span>
-            </a>
-            <button class="navbar-toggler border-0" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#navbarContent"
-                    aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarContent">
-                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
-                    <li class="nav-item">
-                        <a class="nav-link" href="/turnee">
-                            <i class="bi bi-trophy me-1"></i> Turnee
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/inscrieri">
-                            <i class="bi bi-card-checklist me-1"></i> Subscripții
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link active" href="/api-dashboard">
-                            <i class="bi bi-braces me-1"></i> API Dashboard
-                        </a>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
+<%- include('partials/head', { pageTitle: 'API Dashboard' }) %>
+<%- include('partials/navbar', { activePage: 'api-dashboard' }) %>
 
     <!-- ====================== TOAST CONTAINER ====================== -->
     <div id="toast-container"></div>
@@ -213,13 +32,13 @@
         </div>
 
         <div class="row g-4">
-            <!-- ===== LEFT COLUMN: Table ===== -->
+            <!-- ===== TABLE ===== -->
             <div class="col-12">
                 <div class="card card-modern shadow-sm position-relative" id="table-wrapper">
                     <div class="card-header-modern d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <span class="stat-badge stat-get">GET /api/turnee</span>
-                            <span class="text-muted small">Toate turneele din baza de date</span>
+                            <span class="text-muted small">Toate turneele active din baza de date</span>
                         </div>
                         <span id="count-badge" class="badge bg-secondary rounded-pill">— înregistrări</span>
                     </div>
@@ -231,12 +50,13 @@
                                     <th><i class="bi bi-bookmark-fill text-primary me-1"></i>Nume Turneu</th>
                                     <th><i class="bi bi-cash-stack text-success me-1"></i>Taxă (RON)</th>
                                     <th><i class="bi bi-activity text-info me-1"></i>Status</th>
+                                    <th><i class="bi bi-globe me-1"></i>Vizibilitate</th>
                                     <th class="text-end"><i class="bi bi-gear-fill text-secondary me-1"></i>Acțiuni</th>
                                 </tr>
                             </thead>
                             <tbody id="turnee-tbody">
                                 <tr>
-                                    <td colspan="5">
+                                    <td colspan="6">
                                         <div class="empty-state">
                                             <i class="bi bi-hourglass-split"></i>
                                             <p class="mb-0">Se încarcă datele...</p>
@@ -251,7 +71,6 @@
 
             <!-- ===== BOTTOM ROW: GET by ID + inline edit panel ===== -->
             <div class="col-md-6">
-                <!-- GET by ID -->
                 <div class="card card-modern shadow-sm h-100">
                     <div class="card-header-modern">
                         <div class="d-flex align-items-center gap-2 mb-1">
@@ -261,8 +80,7 @@
                     </div>
                     <div class="card-body p-4">
                         <div class="input-group mb-3">
-                            <input type="number" class="form-control" id="get-id-input"
-                                   placeholder="Introdu ID turneu..." min="1">
+                            <input type="number" class="form-control" id="get-id-input" placeholder="Introdu ID turneu..." min="1">
                             <button class="btn btn-primary" id="btn-get-by-id">
                                 <i class="bi bi-search me-1"></i> Caută
                             </button>
@@ -275,7 +93,6 @@
             </div>
 
             <div class="col-md-6">
-                <!-- PUT inline -->
                 <div class="card card-modern shadow-sm h-100">
                     <div class="card-header-modern">
                         <div class="d-flex align-items-center gap-2 mb-1">
@@ -288,18 +105,15 @@
                             <div class="row g-3">
                                 <div class="col-12 col-sm-3">
                                     <label class="form-label">ID</label>
-                                    <input type="number" class="form-control" id="put-id"
-                                           placeholder="ID" min="1" required>
+                                    <input type="number" class="form-control" id="put-id" placeholder="ID" min="1" required>
                                 </div>
                                 <div class="col-12 col-sm-9">
                                     <label class="form-label">Nume Turneu</label>
-                                    <input type="text" class="form-control" id="put-name"
-                                           placeholder="Noul nume..." required>
+                                    <input type="text" class="form-control" id="put-name" placeholder="Noul nume..." maxlength="100" required>
                                 </div>
                                 <div class="col-12 col-sm-6">
                                     <label class="form-label">Taxă (RON)</label>
-                                    <input type="number" class="form-control" id="put-taxa"
-                                           placeholder="ex: 75" min="0" step="any" required>
+                                    <input type="number" class="form-control" id="put-taxa" placeholder="ex: 75" min="0" step="0.01" required>
                                 </div>
                                 <div class="col-12 col-sm-6">
                                     <label class="form-label">Status</label>
@@ -308,6 +122,12 @@
                                         <option value="In Desfasurare">In Desfasurare</option>
                                         <option value="Finalizat">Finalizat</option>
                                     </select>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="put-public" checked>
+                                        <label class="form-check-label small fw-semibold" for="put-public">Turneu Public</label>
+                                    </div>
                                 </div>
                                 <div class="col-12">
                                     <button type="submit" class="btn btn-warning-custom w-100">
@@ -319,15 +139,8 @@
                     </div>
                 </div>
             </div>
-        </div><!-- /row -->
-    </main>
-
-    <!-- ====================== FOOTER ====================== -->
-    <footer>
-        <div class="container text-center">
-            <p class="mb-0">© 2026 Tournament Manager • Platformă PPAW — Laborator 8 API Dashboard</p>
         </div>
-    </footer>
+    </main>
 
     <!-- ====================== MODAL: CREATE (POST) ====================== -->
     <div class="modal fade" id="modalCreate" tabindex="-1" aria-labelledby="modalCreateLabel" aria-hidden="true">
@@ -353,20 +166,18 @@
                             <label for="create-name" class="form-label">
                                 <i class="bi bi-type text-primary me-1"></i>Nume Turneu
                             </label>
-                            <input type="text" class="form-control" id="create-name"
-                                   placeholder="ex: Campionatul de E-Sports 2026" required>
+                            <input type="text" class="form-control" id="create-name" placeholder="ex: Campionatul de E-Sports 2026" maxlength="100" required>
                         </div>
                         <div class="mb-3">
                             <label for="create-taxa" class="form-label">
                                 <i class="bi bi-cash-stack text-success me-1"></i>Taxă Înscriere
                             </label>
                             <div class="input-group">
-                                <input type="number" class="form-control" id="create-taxa"
-                                       placeholder="ex: 50" min="0" step="any" required>
+                                <input type="number" class="form-control" id="create-taxa" placeholder="ex: 50" min="0" step="0.01" required>
                                 <span class="input-group-text bg-light text-muted fw-bold">RON</span>
                             </div>
                         </div>
-                        <div class="mb-4">
+                        <div class="mb-3">
                             <label for="create-status" class="form-label">
                                 <i class="bi bi-activity text-info me-1"></i>Status
                             </label>
@@ -376,9 +187,14 @@
                                 <option value="Finalizat">Finalizat</option>
                             </select>
                         </div>
+                        <div class="mb-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="create-public" checked>
+                                <label class="form-check-label fw-semibold" for="create-public">Este Public</label>
+                            </div>
+                        </div>
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-outline-secondary flex-grow-1"
-                                    data-bs-dismiss="modal">
+                            <button type="button" class="btn btn-outline-secondary flex-grow-1" data-bs-dismiss="modal">
                                 <i class="bi bi-x-lg me-1"></i>Anulează
                             </button>
                             <button type="submit" class="btn btn-success-custom flex-grow-1">
@@ -416,19 +232,18 @@
                             <label for="modal-edit-name" class="form-label">
                                 <i class="bi bi-tag-fill text-primary me-1"></i>Nume Turneu
                             </label>
-                            <input type="text" class="form-control" id="modal-edit-name" required>
+                            <input type="text" class="form-control" id="modal-edit-name" maxlength="100" required>
                         </div>
                         <div class="mb-3">
                             <label for="modal-edit-taxa" class="form-label">
                                 <i class="bi bi-cash-stack text-success me-1"></i>Taxă Înscriere
                             </label>
                             <div class="input-group">
-                                <input type="number" class="form-control" id="modal-edit-taxa"
-                                       min="0" step="any" required>
+                                <input type="number" class="form-control" id="modal-edit-taxa" min="0" step="0.01" required>
                                 <span class="input-group-text bg-light text-muted fw-bold">RON</span>
                             </div>
                         </div>
-                        <div class="mb-4">
+                        <div class="mb-3">
                             <label for="modal-edit-status" class="form-label">
                                 <i class="bi bi-activity text-info me-1"></i>Status
                             </label>
@@ -438,9 +253,14 @@
                                 <option value="Finalizat">Finalizat</option>
                             </select>
                         </div>
+                        <div class="mb-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="modal-edit-public" checked>
+                                <label class="form-check-label fw-semibold" for="modal-edit-public">Este Public</label>
+                            </div>
+                        </div>
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-outline-secondary flex-grow-1"
-                                    data-bs-dismiss="modal">
+                            <button type="button" class="btn btn-outline-secondary flex-grow-1" data-bs-dismiss="modal">
                                 <i class="bi bi-x-lg me-1"></i>Anulează
                             </button>
                             <button type="submit" class="btn btn-warning-custom flex-grow-1">
@@ -453,52 +273,67 @@
         </div>
     </div>
 
-    <!-- Bootstrap 5 JS Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- ====================== JAVASCRIPT FETCH LOGIC ====================== -->
     <script>
-    /**
-     * ================================================================
-     *  LABORATOR 8 — Exercițiul 1
-     *  Front-End API Integration cu fetch()
-     *  Endpoint: /api/turnee
-     *  Operații: GET (all), GET (by id), POST (create), PUT (update)
-     * ================================================================
-     */
-
     'use strict';
 
     const API_BASE = '/api/turnee';
 
-    /* ── Toast helper ── */
-    function showToast(message, type = 'success') {
-        const container = document.getElementById('toast-container');
-        const icons = { success: 'bi-check-circle-fill text-success', danger: 'bi-x-circle-fill text-danger', warning: 'bi-exclamation-triangle-fill text-warning', info: 'bi-info-circle-fill text-info' };
-        const toastEl = document.createElement('div');
-        toastEl.className = `toast show align-items-center toast-custom bg-white mb-2`;
-        toastEl.setAttribute('role', 'alert');
-        toastEl.innerHTML = `
-            <div class="d-flex p-3 gap-2 align-items-start">
-                <i class="bi ${icons[type] || icons.info} fs-5 mt-1 flex-shrink-0"></i>
-                <div class="flex-grow-1 small">${message}</div>
-                <button type="button" class="btn-close btn-close-sm ms-auto" onclick="this.closest('.toast').remove()"></button>
-            </div>`;
-        container.appendChild(toastEl);
-        setTimeout(() => toastEl.remove(), 4500);
-    }
-
-    /* ── Status badge helper ── */
-    function statusBadge(status) {
+    function createStatusBadgeEl(status) {
+        const span = document.createElement('span');
         const cls = {
             'Programat': 'status-badge-Programat',
             'In Desfasurare': 'status-badge-InDesfasurare',
             'Finalizat': 'status-badge-Finalizat'
         }[status] || 'bg-secondary text-white';
-        return `<span class="badge rounded-pill px-3 py-2 ${cls}">${status ?? 'Necunoscut'}</span>`;
+        span.className = `badge rounded-pill px-3 py-2 ${cls}`;
+        span.textContent = status ?? 'Necunoscut';
+        return span;
     }
 
-    /* ── Spinner helpers ── */
+    function createVisibilityBadgeEl(isPublic) {
+        const span = document.createElement('span');
+        span.className = isPublic
+            ? 'badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2'
+            : 'badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 px-3 py-2';
+        span.textContent = isPublic ? 'Public' : 'Privat';
+        return span;
+    }
+
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const icons = {
+            success: 'bi-check-circle-fill text-success',
+            danger: 'bi-x-circle-fill text-danger',
+            warning: 'bi-exclamation-triangle-fill text-warning',
+            info: 'bi-info-circle-fill text-info'
+        };
+
+        const toastEl = document.createElement('div');
+        toastEl.className = 'toast show align-items-center toast-custom bg-white mb-2';
+        toastEl.setAttribute('role', 'alert');
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'd-flex p-3 gap-2 align-items-start';
+
+        const icon = document.createElement('i');
+        icon.className = `bi ${icons[type] || icons.info} fs-5 mt-1 flex-shrink-0`;
+
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'flex-grow-1 small';
+        msgDiv.textContent = message;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-close btn-close-sm ms-auto';
+        closeBtn.setAttribute('aria-label', 'Close');
+        closeBtn.addEventListener('click', () => toastEl.remove());
+
+        wrapper.append(icon, msgDiv, closeBtn);
+        toastEl.appendChild(wrapper);
+        container.appendChild(toastEl);
+        setTimeout(() => toastEl.remove(), 4500);
+    }
+
     function showSpinner() {
         const wrapper = document.getElementById('table-wrapper');
         if (wrapper.querySelector('.spinner-overlay')) return;
@@ -507,51 +342,88 @@
         div.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading…</span></div>';
         wrapper.appendChild(div);
     }
+
     function hideSpinner() {
         document.querySelectorAll('.spinner-overlay').forEach(el => el.remove());
     }
 
-    /* ── Render table row ── */
-    function buildRow(t) {
-        // The API returns TurneuApiDto fields: id_turneu, nume_complet, taxa_formatata, status_curent
-        const rawName = t.nume_complet ? t.nume_complet.replace('Turneu: ', '') : '—';
+    function buildRowEl(t) {
+        const rawName = t.nume_complet ? String(t.nume_complet).replace(/^Turneu:\s*/, '') : '—';
         const rawTaxa = t.taxa_formatata ? parseFloat(t.taxa_formatata) : 0;
+        const isPublic = t.este_public !== false;
 
-        return `
-        <tr data-id="${t.id_turneu}">
-            <td>
-                <span class="badge bg-light text-dark border fw-bold">#${t.id_turneu}</span>
-            </td>
-            <td class="fw-semibold text-dark">
-                <div class="d-flex align-items-center">
-                    <div class="p-2 rounded-circle bg-primary bg-opacity-10 text-primary me-3">
-                        <i class="bi bi-controller"></i>
-                    </div>
-                    <span>${rawName}</span>
-                </div>
-            </td>
-            <td>
-                <span class="badge bg-light text-dark border px-3 py-2 fw-semibold">${t.taxa_formatata}</span>
-            </td>
-            <td>${statusBadge(t.status_curent)}</td>
-            <td class="text-end">
-                <div class="btn-group" role="group">
-                    <button class="btn btn-sm btn-outline-primary btn-edit-row"
-                            data-id="${t.id_turneu}"
-                            data-name="${rawName}"
-                            data-taxa="${rawTaxa}"
-                            data-status="${t.status_curent}"
-                            title="Editează via API (PUT)">
-                        <i class="bi bi-pencil me-1"></i>Edit (PUT)
-                    </button>
-                </div>
-            </td>
-        </tr>`;
+        const tr = document.createElement('tr');
+        tr.dataset.id = String(t.id_turneu);
+
+        const tdId = document.createElement('td');
+        const idBadge = document.createElement('span');
+        idBadge.className = 'badge bg-light text-dark border fw-bold';
+        idBadge.textContent = `#${t.id_turneu}`;
+        tdId.appendChild(idBadge);
+
+        const tdName = document.createElement('td');
+        tdName.className = 'fw-semibold text-dark';
+        const flexDiv = document.createElement('div');
+        flexDiv.className = 'd-flex align-items-center';
+        const circle = document.createElement('div');
+        circle.className = 'p-2 rounded-circle bg-primary bg-opacity-10 text-primary me-3';
+        circle.innerHTML = '<i class="bi bi-controller"></i>';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = rawName;
+        flexDiv.append(circle, nameSpan);
+        tdName.appendChild(flexDiv);
+
+        const tdTaxa = document.createElement('td');
+        const taxaBadge = document.createElement('span');
+        taxaBadge.className = 'badge bg-light text-dark border px-3 py-2 fw-semibold';
+        taxaBadge.textContent = t.taxa_formatata ?? '0 RON';
+        tdTaxa.appendChild(taxaBadge);
+
+        const tdStatus = document.createElement('td');
+        tdStatus.appendChild(createStatusBadgeEl(t.status_curent));
+
+        const tdPublic = document.createElement('td');
+        tdPublic.appendChild(createVisibilityBadgeEl(isPublic));
+
+        const tdActions = document.createElement('td');
+        tdActions.className = 'text-end';
+        const btnGroup = document.createElement('div');
+        btnGroup.className = 'btn-group';
+        btnGroup.setAttribute('role', 'group');
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-sm btn-outline-primary btn-edit-row';
+        editBtn.title = 'Editează via API (PUT)';
+        editBtn.dataset.id = String(t.id_turneu);
+        editBtn.dataset.name = rawName;
+        editBtn.dataset.taxa = String(Number.isFinite(rawTaxa) ? rawTaxa : 0);
+        editBtn.dataset.status = String(t.status_curent ?? 'Programat');
+        editBtn.dataset.public = String(isPublic);
+        editBtn.innerHTML = '<i class="bi bi-pencil me-1"></i>Edit (PUT)';
+        editBtn.addEventListener('click', () => openEditModal(editBtn.dataset));
+
+        btnGroup.appendChild(editBtn);
+        tdActions.appendChild(btnGroup);
+
+        tr.append(tdId, tdName, tdTaxa, tdStatus, tdPublic, tdActions);
+        return tr;
     }
 
-    /* ═══════════════════════════════════════════
-       GET ALL — încarcă lista de turnee
-    ═══════════════════════════════════════════ */
+    function openEditModal(data) {
+        document.getElementById('modal-edit-id').value = data.id;
+        document.getElementById('modal-edit-name').value = data.name;
+        document.getElementById('modal-edit-taxa').value = data.taxa;
+        document.getElementById('modal-edit-public').checked = data.public !== 'false';
+        document.getElementById('modal-edit-route').textContent = `PUT /api/turnee/${data.id}`;
+
+        const sel = document.getElementById('modal-edit-status');
+        for (const opt of sel.options) {
+            opt.selected = opt.value === data.status;
+        }
+        new bootstrap.Modal(document.getElementById('modalEdit')).show();
+    }
+
     async function fetchAllTurnee() {
         showSpinner();
         const tbody = document.getElementById('turnee-tbody');
@@ -559,51 +431,55 @@
 
         try {
             const response = await fetch(API_BASE);
-
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
 
             const turnee = await response.json();
+            tbody.replaceChildren();
 
             if (turnee.length === 0) {
-                tbody.innerHTML = `
-                    <tr><td colspan="5">
-                        <div class="empty-state">
-                            <i class="bi bi-inbox"></i>
-                            <p class="mb-0">Nu există turnee în baza de date.</p>
-                        </div>
-                    </td></tr>`;
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 6;
+                td.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i><p class="mb-0">Nu există turnee în baza de date.</p></div>';
+                tr.appendChild(td);
+                tbody.appendChild(tr);
                 countBadge.textContent = '0 înregistrări';
             } else {
-                tbody.innerHTML = turnee.map(buildRow).join('');
+                const fragment = document.createDocumentFragment();
+                turnee.forEach(t => fragment.appendChild(buildRowEl(t)));
+                tbody.appendChild(fragment);
                 countBadge.textContent = `${turnee.length} înregistrări`;
             }
-
-            attachEditRowListeners();
         } catch (err) {
-            tbody.innerHTML = `
-                <tr><td colspan="5">
-                    <div class="empty-state text-danger">
-                        <i class="bi bi-exclamation-triangle"></i>
-                        <p class="mb-0">Eroare la încărcare: ${err.message}</p>
-                    </div>
-                </td></tr>`;
+            tbody.replaceChildren();
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 6;
+            const box = document.createElement('div');
+            box.className = 'empty-state text-danger';
+            const icon = document.createElement('i');
+            icon.className = 'bi bi-exclamation-triangle';
+            const p = document.createElement('p');
+            p.className = 'mb-0';
+            p.textContent = `Eroare la încărcare: ${err.message}`;
+            box.append(icon, p);
+            td.appendChild(box);
+            tr.appendChild(td);
+            tbody.appendChild(tr);
             showToast(`Eroare GET all: ${err.message}`, 'danger');
         } finally {
             hideSpinner();
         }
     }
 
-    /* ═══════════════════════════════════════════
-       GET BY ID
-    ═══════════════════════════════════════════ */
     document.getElementById('btn-get-by-id').addEventListener('click', async () => {
         const id = document.getElementById('get-id-input').value.trim();
         const resultBox = document.getElementById('get-result');
         const resultContent = document.getElementById('get-result-content');
 
-        if (!id || isNaN(Number(id)) || Number(id) < 1) {
+        if (!id || !/^\d+$/.test(id) || Number(id) < 1) {
             showToast('Introdu un ID numeric valid (> 0).', 'warning');
             return;
         }
@@ -612,24 +488,40 @@
 
         try {
             const response = await fetch(`${API_BASE}/${id}`);
+            resultContent.replaceChildren();
 
             if (response.status === 404) {
                 showToast(`Turneul cu ID ${id} nu a fost găsit.`, 'warning');
-                resultContent.innerHTML = `<p class="text-warning mb-0"><i class="bi bi-search me-1"></i>Turneul cu ID <strong>${id}</strong> nu există.</p>`;
+                const p = document.createElement('p');
+                p.className = 'text-warning mb-0';
+                p.textContent = `Turneul cu ID ${id} nu există.`;
+                resultContent.appendChild(p);
                 resultBox.classList.remove('d-none');
                 return;
             }
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (!response.ok) {
+                const errBody = await response.json().catch(() => ({}));
+                throw new Error(errBody.mesaj || `HTTP ${response.status}`);
+            }
 
             const t = await response.json();
 
-            resultContent.innerHTML = `
-                <div class="d-flex align-items-center gap-2 mb-2">
-                    <span class="badge bg-primary rounded-pill">ID: ${t.id_turneu}</span>
-                    ${statusBadge(t.status_curent)}
-                </div>
-                <div class="fw-bold text-dark mb-1">${t.nume_complet}</div>
-                <div class="text-muted small">Taxa: <strong class="text-dark">${t.taxa_formatata}</strong></div>`;
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'd-flex align-items-center gap-2 mb-2';
+            const idBadge = document.createElement('span');
+            idBadge.className = 'badge bg-primary rounded-pill';
+            idBadge.textContent = `ID: ${t.id_turneu}`;
+            headerDiv.append(idBadge, createStatusBadgeEl(t.status_curent), createVisibilityBadgeEl(t.este_public !== false));
+
+            const nameDiv = document.createElement('div');
+            nameDiv.className = 'fw-bold text-dark mb-1';
+            nameDiv.textContent = t.nume_complet;
+
+            const taxaDiv = document.createElement('div');
+            taxaDiv.className = 'text-muted small';
+            taxaDiv.textContent = `Taxa: ${t.taxa_formatata}`;
+
+            resultContent.append(headerDiv, nameDiv, taxaDiv);
             resultBox.classList.remove('d-none');
             showToast(`Turneu ID ${id} găsit cu succes!`, 'info');
         } catch (err) {
@@ -637,24 +529,21 @@
         }
     });
 
-    /* Allow Enter key on the ID input */
     document.getElementById('get-id-input').addEventListener('keydown', e => {
         if (e.key === 'Enter') document.getElementById('btn-get-by-id').click();
     });
 
-    /* ═══════════════════════════════════════════
-       POST — Creează turneu nou
-    ═══════════════════════════════════════════ */
     document.getElementById('form-create').addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const NumeTurneu           = document.getElementById('create-name').value.trim();
+        const NumeTurneu = document.getElementById('create-name').value.trim();
         const TaxaStandardInscriere = parseFloat(document.getElementById('create-taxa').value);
-        const Status               = document.getElementById('create-status').value;
+        const Status = document.getElementById('create-status').value;
+        const EstePublic = document.getElementById('create-public').checked;
 
         if (!NumeTurneu) { showToast('Introduceți numele turneului.', 'warning'); return; }
         if (isNaN(TaxaStandardInscriere) || TaxaStandardInscriere < 0) {
-            showToast('Introduceți o taxă validă (număr ≥ 0).', 'warning'); return;
+            showToast('Introduceți o taxă validă (număr >= 0).', 'warning'); return;
         }
 
         const submitBtn = e.target.querySelector('[type="submit"]');
@@ -665,19 +554,19 @@
             const response = await fetch(API_BASE, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ NumeTurneu, TaxaStandardInscriere, Status })
+                body: JSON.stringify({ NumeTurneu, TaxaStandardInscriere, Status, EstePublic })
             });
 
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (!response.ok) {
+                const errBody = await response.json().catch(() => ({}));
+                throw new Error(errBody.mesaj || `HTTP ${response.status}`);
+            }
 
             const data = await response.json();
-            showToast(`✓ Turneul "<strong>${NumeTurneu}</strong>" a fost creat cu succes! (ID: ${data.turneu?.Id ?? '—'})`, 'success');
+            showToast(`Turneul "${NumeTurneu}" a fost creat cu succes! (ID: ${data.turneu?.id_turneu ?? '—'})`, 'success');
 
-            // Reset form & close modal
             e.target.reset();
             bootstrap.Modal.getInstance(document.getElementById('modalCreate')).hide();
-
-            // Refresh table
             await fetchAllTurnee();
         } catch (err) {
             showToast(`Eroare POST: ${err.message}`, 'danger');
@@ -687,9 +576,6 @@
         }
     });
 
-    /* ═══════════════════════════════════════════
-       PUT inline form (bottom card)
-    ═══════════════════════════════════════════ */
     document.getElementById('form-put').addEventListener('submit', async (e) => {
         e.preventDefault();
         await submitPut(
@@ -697,14 +583,12 @@
             document.getElementById('put-name').value.trim(),
             document.getElementById('put-taxa').value,
             document.getElementById('put-status').value,
+            document.getElementById('put-public').checked,
             e.target.querySelector('[type="submit"]'),
             () => { e.target.reset(); }
         );
     });
 
-    /* ═══════════════════════════════════════════
-       PUT modal form (opened from table row)
-    ═══════════════════════════════════════════ */
     document.getElementById('form-modal-edit').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('modal-edit-id').value;
@@ -713,23 +597,23 @@
             document.getElementById('modal-edit-name').value.trim(),
             document.getElementById('modal-edit-taxa').value,
             document.getElementById('modal-edit-status').value,
+            document.getElementById('modal-edit-public').checked,
             e.target.querySelector('[type="submit"]'),
             () => { bootstrap.Modal.getInstance(document.getElementById('modalEdit')).hide(); }
         );
     });
 
-    /* ── Shared PUT logic ── */
-    async function submitPut(id, NumeTurneu, taxaRaw, Status, submitBtn, onSuccess) {
+    async function submitPut(id, NumeTurneu, taxaRaw, Status, EstePublic, submitBtn, onSuccess) {
         const TaxaStandardInscriere = parseFloat(taxaRaw);
 
-        if (!id || isNaN(Number(id)) || Number(id) < 1) {
+        if (!id || !/^\d+$/.test(String(id)) || Number(id) < 1) {
             showToast('Introduceți un ID valid.', 'warning'); return;
         }
         if (!NumeTurneu) {
             showToast('Introduceți numele turneului.', 'warning'); return;
         }
         if (isNaN(TaxaStandardInscriere) || TaxaStandardInscriere < 0) {
-            showToast('Introduceți o taxă validă (număr ≥ 0).', 'warning'); return;
+            showToast('Introduceți o taxă validă (număr >= 0).', 'warning'); return;
         }
 
         const originalHtml = submitBtn.innerHTML;
@@ -740,16 +624,15 @@
             const response = await fetch(`${API_BASE}/${id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ NumeTurneu, TaxaStandardInscriere, Status })
+                body: JSON.stringify({ NumeTurneu, TaxaStandardInscriere, Status, EstePublic })
             });
 
-            if (response.status === 400) {
-                const err = await response.json();
-                throw new Error(err.mesaj || 'ID invalid sau eroare server.');
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(err.mesaj || `HTTP ${response.status}`);
             }
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-            showToast(`✓ Turneul ID <strong>${id}</strong> a fost actualizat cu succes!`, 'success');
+            showToast(`Turneul ID ${id} a fost actualizat cu succes!`, 'success');
             onSuccess();
             await fetchAllTurnee();
         } catch (err) {
@@ -760,32 +643,8 @@
         }
     }
 
-    /* ── Attach Edit buttons from table rows ── */
-    function attachEditRowListeners() {
-        document.querySelectorAll('.btn-edit-row').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const { id, name, taxa, status } = btn.dataset;
-
-                document.getElementById('modal-edit-id').value    = id;
-                document.getElementById('modal-edit-name').value  = name;
-                document.getElementById('modal-edit-taxa').value  = taxa;
-                document.getElementById('modal-edit-route').textContent = `PUT /api/turnee/${id}`;
-
-                const sel = document.getElementById('modal-edit-status');
-                for (const opt of sel.options) {
-                    opt.selected = opt.value === status;
-                }
-
-                new bootstrap.Modal(document.getElementById('modalEdit')).show();
-            });
-        });
-    }
-
-    /* ── Refresh button ── */
     document.getElementById('btn-refresh-all').addEventListener('click', fetchAllTurnee);
-
-    /* ── Initial load ── */
     document.addEventListener('DOMContentLoaded', fetchAllTurnee);
     </script>
-</body>
-</html>
+
+<%- include('partials/footer') %>

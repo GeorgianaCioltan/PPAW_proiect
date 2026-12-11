@@ -1,44 +1,32 @@
 import { Request, Response } from 'express';
-import { INotificareAccessor } from './interfaces/notificare.accessor.interface';
+import { INotificareService } from './interfaces/notificare.service.interface';
 import { LogManager } from './infrastructure/logger.service';
+import { getValidatedId } from './infrastructure/http.middleware';
 
 interface NotificareControllerDependencies {
-  notificareAccessor: INotificareAccessor;
+  notificareService: INotificareService;
 }
 
 export class NotificareController {
-  private notificareAccessor: INotificareAccessor;
+  private notificareService: INotificareService;
   private readonly logger = LogManager.getCurrentClassLogger('NotificareController');
 
-  constructor(depsOrAccessor: NotificareControllerDependencies | INotificareAccessor) {
-    this.notificareAccessor = (depsOrAccessor as any)?.notificareAccessor ?? (depsOrAccessor as INotificareAccessor);
-
-    this.index = this.index.bind(this);
-    this.deletePost = this.deletePost.bind(this);
+  constructor(depsOrService: NotificareControllerDependencies | INotificareService) {
+    this.notificareService =
+      (depsOrService as NotificareControllerDependencies)?.notificareService ??
+      (depsOrService as INotificareService);
   }
 
-  // 1. INDEX - Afișează panoul de notificări
-  async index(req: Request, res: Response) {
-    try {
-      this.logger.info('GET /notificari - listare notificări');
-      const notificari = await this.notificareAccessor.getAll();
-      res.render('notificari/index', { notificari });
-    } catch (error) {
-      this.logger.error(error, 'Error on getting notificari from db');
-      res.status(500).send('Eroare la încărcarea notificărilor');
-    }
+  async index(_req: Request, res: Response): Promise<void> {
+    this.logger.info('GET /notificari - listare notificări');
+    const notificari = await this.notificareService.getAll();
+    res.render('notificari/index', { notificari });
   }
 
-  // 2. HARD DELETE (POST) - Șterge fizic notificarea din baza de date
-  async deletePost(req: Request, res: Response) {
-    const id = parseInt(req.params.id as string);
-    try {
-      this.logger.info(`POST /notificari/delete/${id} (hard delete)`);
-      await this.notificareAccessor.hardDelete(id);
-      res.redirect('/notificari');
-    } catch (error) {
-      this.logger.error(error, `Error on hard deleting notificare id=${id}`);
-      res.status(500).send('Eroare la ștergerea notificării');
-    }
+  async deletePost(req: Request, res: Response): Promise<void> {
+    const id = getValidatedId(req);
+    this.logger.info(`POST /notificari/delete/${id} (hard delete)`);
+    await this.notificareService.hardDelete(id);
+    res.redirect('/notificari');
   }
 }

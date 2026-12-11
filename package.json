@@ -1,13 +1,17 @@
 {
   "name": "ppaw_proiect",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "CLUTCH - Platforma de organizare a turneelor de jocuri video",
+  "main": "dist/app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "tsx app.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/app.js",
+    "test": "tsx --test tests/**/*.test.ts"
   },
   "keywords": [],
-  "author": "",
+  "author": "Cioltan I. Georgiana",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {

@@ -1,53 +1,68 @@
-import { PrismaClient } from '@prisma/client';
-import { ISponsorAccessor } from './interfaces/sponsor.accessor.interface';
+import { Prisma, PrismaClient, Sponsor } from '@prisma/client';
+import {
+  ISponsorAccessor,
+  SponsorCreateInput
+} from './interfaces/sponsor.accessor.interface';
 
 interface SponsorAccessorDependencies {
-    prisma?: PrismaClient;
+  prisma?: PrismaClient;
 }
 
 export class SponsorAccessor implements ISponsorAccessor {
-    private prisma: PrismaClient;
+  private prisma: PrismaClient;
 
-    constructor(depsOrPrisma?: SponsorAccessorDependencies | PrismaClient) {
-        this.prisma = (depsOrPrisma as any)?.prisma ?? (depsOrPrisma instanceof PrismaClient ? depsOrPrisma : new PrismaClient());
-    }
+  constructor(depsOrPrisma?: SponsorAccessorDependencies | PrismaClient) {
+    this.prisma =
+      (depsOrPrisma as SponsorAccessorDependencies | undefined)?.prisma ??
+      (depsOrPrisma instanceof PrismaClient ? depsOrPrisma : new PrismaClient());
+  }
 
-    // Exercitiul 2: Soft Delete - returneaza DOAR sponsorii activi (IsDeleted = false)
-    async getAll() {
-        return await this.prisma.sponsor.findMany({
-            where: { IsDeleted: false }
-        });
-    }
+  async getAll(): Promise<Sponsor[]> {
+    return await this.prisma.sponsor.findMany({
+      where: { IsDeleted: false },
+      orderBy: { Id: 'asc' }
+    });
+  }
 
-    // Aduce un sponsor dupa Id (doar daca nu e sters logic)
-    async getById(id: number) {
-        return await this.prisma.sponsor.findFirst({
-            where: { Id: id, IsDeleted: false }
-        });
-    }
+  async getById(id: number): Promise<Sponsor | null> {
+    return await this.prisma.sponsor.findFirst({
+      where: { Id: id, IsDeleted: false }
+    });
+  }
 
-    // Panou notificari: returneaza sponsorii stersi logic (IsDeleted = true)
-    async getDeleted() {
-        return await this.prisma.sponsor.findMany({
-            where: { IsDeleted: true }
-        });
-    }
+  async getDeleted(): Promise<Sponsor[]> {
+    return await this.prisma.sponsor.findMany({
+      where: { IsDeleted: true },
+      orderBy: { Id: 'asc' }
+    });
+  }
 
-    // Salveaza un sponsor nou
-    async addEntity(data: any) {
-        return await this.prisma.sponsor.create({ data });
-    }
+  async addEntity(data: SponsorCreateInput): Promise<Sponsor> {
+    return await this.prisma.sponsor.create({ data });
+  }
 
-    // Exercitiul 2: SOFT DELETE - marcheaza sponsorul ca sters (IsDeleted = true), pastreaza istoricul
-    async softDelete(id: number) {
-        return await this.prisma.sponsor.update({
-            where: { Id: id },
-            data: { IsDeleted: true }
-        });
+  async softDelete(id: number): Promise<Sponsor | null> {
+    try {
+      return await this.prisma.sponsor.update({
+        where: { Id: id, IsDeleted: false },
+        data: { IsDeleted: true }
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        return null;
+      }
+      throw error;
     }
+  }
 
-    // HARD DELETE - sterge fizic din DB (disponibil DOAR din panoul de notificari)
-    async hardDelete(id: number) {
-        return await this.prisma.sponsor.delete({ where: { Id: id } });
+  async hardDelete(id: number): Promise<Sponsor | null> {
+    try {
+      return await this.prisma.sponsor.delete({ where: { Id: id } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        return null;
+      }
+      throw error;
     }
+  }
 }

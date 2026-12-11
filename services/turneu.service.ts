@@ -1,90 +1,194 @@
+import { Turneu } from '@prisma/client';
 import { ITurneuService } from '../interfaces/turneu.service.interface';
 import { ITurneuAccessor } from '../interfaces/turneu.accessor.interface';
 import { INotificareAccessor } from '../interfaces/notificare.accessor.interface';
 import { ICache } from '../interfaces/cache.interface';
 import { MemoryCacheService } from '../infrastructure/memory-cache.service';
 import { LogManager } from '../infrastructure/logger.service';
+import { getOrSetCache } from '../infrastructure/cache.helper';
+import { NotFoundError, ValidationError } from '../infrastructure/errors';
+import {
+  parseBooleanFlag,
+  parseNonNegativeNumber,
+  parsePositiveInt,
+  parseRequiredString,
+  parseTurneuStatus
+} from '../infrastructure/validation';
 import { TurneuViewModel } from '../turneu.model';
 import { TurneuApiDto, CreateTurneuDto, UpdateTurneuDto } from '../turneu.dto';
 
 interface TurneuServiceDependencies {
   turneuAccessor: ITurneuAccessor;
-  notificareAccessor: INotificareAccessor;
+  notificareAccessor?: INotificareAccessor;
   cacheManager?: ICache;
 }
 
 export class TurneuService implements ITurneuService {
   private turneuAccessor: ITurneuAccessor;
-  private notificareAccessor: INotificareAccessor;
   private cacheManager: ICache;
   private readonly logger = LogManager.getCurrentClassLogger('TurneuService');
   public readonly instanceId: string;
 
   constructor(
     depsOrAccessor: TurneuServiceDependencies | ITurneuAccessor,
-    notificareAccessor?: INotificareAccessor,
+    _notificareAccessor?: INotificareAccessor,
     cacheManager?: ICache
   ) {
-    this.turneuAccessor = (depsOrAccessor as any)?.turneuAccessor ?? (depsOrAccessor as ITurneuAccessor);
-    this.notificareAccessor = (depsOrAccessor as any)?.notificareAccessor ?? notificareAccessor!;
-    this.cacheManager = (depsOrAccessor as any)?.cacheManager ?? cacheManager ?? new MemoryCacheService();
+    this.turneuAccessor =
+      (depsOrAccessor as TurneuServiceDependencies)?.turneuAccessor ??
+      (depsOrAccessor as ITurneuAccessor);
+    this.cacheManager =
+      (depsOrAccessor as TurneuServiceDependencies)?.cacheManager ??
+      cacheManager ??
+      new MemoryCacheService();
 
     this.instanceId = Math.random().toString(36).substring(7);
     this.logger.debug(`INSTANȚIERE NOUĂ -> instanceId: "${this.instanceId}"`);
   }
 
-  /**
-   * Helper intern pentru citirea din cache sau DB (Etapa 2 - Lab 11).
-   */
-  private async getOrSetCache<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
-    if (this.cacheManager.isSet(key)) {
-      const cached = this.cacheManager.get<T>(key);
-      if (cached !== null) {
-        this.logger.info(`[${this.instanceId}] CACHE HIT -> key="${key}"`);
-        return cached;
-      }
-    }
-
-    this.logger.info(`[${this.instanceId}] CACHE MISS -> key="${key}", preluare din baza de date`);
-    const result = await fetcher();
-    if (result !== null && result !== undefined) {
-      this.cacheManager.set(key, result);
-    }
-    return result;
+  private toViewModel(t: Turneu): TurneuViewModel {
+    return new TurneuViewModel(
+      t.Id,
+      t.NumeTurneu,
+      Number(t.TaxaStandardInscriere),
+      t.Status || 'Programat',
+      Boolean(t.EstePublic)
+    );
   }
 
-  /**
-   * Resetează cheile de cache afectate de modificări (Add, Update, Delete).
-   */
+  private toApiDto(t: Turneu): TurneuApiDto {
+    return new TurneuApiDto(
+      t.Id,
+      t.NumeTurneu,
+      t.TaxaStandardInscriere,
+      t.Status || 'Necunoscut',
+      Boolean(t.EstePublic)
+    );
+  }
+
   private invalidateTurneuCache(id?: number): void {
     this.cacheManager.removeByPattern('turnee_');
     this.cacheManager.removeByPattern('inscrieri_');
+    this.cacheManager.removeByPattern('notificari_');
     if (id !== undefined) {
       this.cacheManager.remove(`turneu_viewmodel_${id}`);
       this.cacheManager.remove(`turneu_raw_${id}`);
       this.cacheManager.remove(`turneu_apidto_${id}`);
     }
     this.logger.info(
-      `[${this.instanceId}] Cache invalidat pentru turnee${id !== undefined ? ` (id=${id})` : ''} și înscrieri`
+      `[${this.instanceId}] Cache invalidat pentru turnee${id !== undefined ? ` (id=${id})` : ''}, înscrieri și notificări`
     );
   }
 
+  private async resolveJocId(rawJocId?: number | string): Promise<number> {
+    if (rawJocId !== undefined && rawJocId !== null && String(rawJocId).trim() !== '') {
+      const jocId = parsePositiveInt(rawJocId, 'JocId');
+      const exists = await this.turneuAccessor.jocExists(jocId);
+      if (!exists) {
+        throw new ValidationError(`Jocul cu Id=${jocId} nu există.`);
+      }
+      return jocId;
+    }
+
+    const defaultJocId = await this.turneuAccessor.findDefaultJocId();
+    if (defaultJocId === null) {
+      throw new ValidationError('Nu există niciun joc definit în baza de date pentru asocierea turneului.');
+    }
+    return defaultJocId;
+  }
+
+  private async createTurneuInternal(
+    data: CreateTurneuDto,
+    source: 'MVC' | 'API',
+    defaultEstePublic: boolean
+  ): Promise<Turneu> {
+    const numeTurneu = parseRequiredString(data?.NumeTurneu, 'NumeTurneu', 100);
+    const parsedTaxa = parseNonNegativeNumber(data?.TaxaStandardInscriere, 'TaxaStandardInscriere');
+    const status = parseTurneuStatus(data?.Status, 'Programat');
+    const estePublic = parseBooleanFlag(data?.EstePublic, defaultEstePublic);
+    const jocId = await this.resolveJocId(data?.JocId);
+
+    const notification =
+      source === 'API'
+        ? {
+            Titlu: 'Turneu Nou Adăugat (API)',
+            Mesaj: `Turneul "${numeTurneu}" a fost creat prin API (Taxă: ${parsedTaxa} RON, Status: ${status}).`
+          }
+        : {
+            Titlu: 'Turneu Nou Adăugat',
+            Mesaj: `Turneul "${numeTurneu}" a fost programat cu succes (Taxă: ${parsedTaxa} RON, Status: ${status}).`
+          };
+
+    const turneuNou = await this.turneuAccessor.createWithNotification(
+      {
+        NumeTurneu: numeTurneu,
+        TaxaStandardInscriere: parsedTaxa,
+        Status: status,
+        EstePublic: estePublic,
+        JocId: jocId
+      },
+      notification
+    );
+
+    this.invalidateTurneuCache(turneuNou.Id);
+    this.logger.info(`[${this.instanceId}] Turneu creat prin ${source} cu id=${turneuNou.Id}`);
+    return turneuNou;
+  }
+
+  private async updateTurneuInternal(
+    id: number,
+    data: UpdateTurneuDto,
+    source: 'MVC' | 'API',
+    preservePublicIfOmitted: boolean
+  ): Promise<Turneu> {
+    const validId = parsePositiveInt(id, 'id');
+    const existent = await this.turneuAccessor.getById(validId);
+    if (!existent) {
+      this.logger.warn(`[${this.instanceId}] updateFrom${source}(${validId}) eșuat - turneu inexistent sau șters`);
+      throw new NotFoundError('Turneul nu a fost găsit sau este șters.');
+    }
+
+    const numeTurneu = parseRequiredString(data?.NumeTurneu, 'NumeTurneu', 100);
+    const parsedTaxa = parseNonNegativeNumber(data?.TaxaStandardInscriere, 'TaxaStandardInscriere');
+    const status = parseTurneuStatus(data?.Status, 'Programat');
+    const estePublic =
+      preservePublicIfOmitted && data?.EstePublic === undefined
+        ? Boolean(existent.EstePublic)
+        : parseBooleanFlag(data?.EstePublic, false);
+
+    const updated = await this.turneuAccessor.updateEntity(validId, {
+      NumeTurneu: numeTurneu,
+      TaxaStandardInscriere: parsedTaxa,
+      Status: status,
+      EstePublic: estePublic
+    });
+
+    if (!updated) {
+      throw new NotFoundError('Turneul nu a fost găsit sau este șters.');
+    }
+
+    this.invalidateTurneuCache(validId);
+    this.logger.info(`[${this.instanceId}] Turneu actualizat prin ${source} id=${validId}`);
+    return updated;
+  }
+
   // ==========================================
-  // METODE PENTRU MVC CONTROLLER (Presentation Layer)
+  // METODE PENTRU MVC CONTROLLER
   // ==========================================
 
   async getAllViewModels(): Promise<TurneuViewModel[]> {
     this.logger.debug(`[${this.instanceId}] getAllViewModels apelat`);
     try {
-      return await this.getOrSetCache<TurneuViewModel[]>('turnee_viewmodels_all', async () => {
-        const turnee = await this.turneuAccessor.getAll();
-        return turnee.map(t => new TurneuViewModel(
-          t.Id,
-          t.NumeTurneu,
-          Number(t.TaxaStandardInscriere),
-          t.Status || ''
-        ));
-      });
+      return await getOrSetCache<TurneuViewModel[]>(
+        this.cacheManager,
+        this.logger,
+        'turnee_viewmodels_all',
+        async () => {
+          const turnee = await this.turneuAccessor.getAll();
+          return turnee.map(t => this.toViewModel(t));
+        },
+        this.instanceId
+      );
     } catch (error) {
       this.logger.error(error, 'Error on getting turnee viewmodels from db');
       throw error;
@@ -92,119 +196,97 @@ export class TurneuService implements ITurneuService {
   }
 
   async getViewModelById(id: number): Promise<TurneuViewModel | null> {
-    this.logger.debug(`[${this.instanceId}] getViewModelById(${id}) apelat`);
+    const validId = parsePositiveInt(id, 'id');
+    this.logger.debug(`[${this.instanceId}] getViewModelById(${validId}) apelat`);
     try {
-      return await this.getOrSetCache<TurneuViewModel | null>(`turneu_viewmodel_${id}`, async () => {
-        const turneu = await this.turneuAccessor.getById(id);
-        if (!turneu) return null;
-        return new TurneuViewModel(
-          turneu.Id,
-          turneu.NumeTurneu,
-          Number(turneu.TaxaStandardInscriere),
-          turneu.Status || ''
-        );
-      });
+      return await getOrSetCache<TurneuViewModel | null>(
+        this.cacheManager,
+        this.logger,
+        `turneu_viewmodel_${validId}`,
+        async () => {
+          const turneu = await this.turneuAccessor.getById(validId);
+          return turneu ? this.toViewModel(turneu) : null;
+        },
+        this.instanceId
+      );
     } catch (error) {
-      this.logger.error(error, `Error on getting turneu viewmodel id=${id} from db`);
+      this.logger.error(error, `Error on getting turneu viewmodel id=${validId} from db`);
       throw error;
     }
   }
 
-  async getRawById(id: number): Promise<any | null> {
-    this.logger.debug(`[${this.instanceId}] getRawById(${id}) apelat`);
+  async getRawById(id: number): Promise<Turneu | null> {
+    const validId = parsePositiveInt(id, 'id');
+    this.logger.debug(`[${this.instanceId}] getRawById(${validId}) apelat`);
     try {
-      return await this.getOrSetCache<any | null>(`turneu_raw_${id}`, async () => {
-        return await this.turneuAccessor.getById(id);
-      });
+      return await getOrSetCache<Turneu | null>(
+        this.cacheManager,
+        this.logger,
+        `turneu_raw_${validId}`,
+        async () => await this.turneuAccessor.getById(validId),
+        this.instanceId
+      );
     } catch (error) {
-      this.logger.error(error, `Error on getting raw turneu id=${id} from db`);
+      this.logger.error(error, `Error on getting raw turneu id=${validId} from db`);
       throw error;
     }
   }
 
-  async createFromMvc(data: CreateTurneuDto): Promise<any> {
-    this.logger.info(`[${this.instanceId}] createFromMvc apelat pentru "${data.NumeTurneu}"`);
+  async createFromMvc(data: CreateTurneuDto): Promise<Turneu> {
+    this.logger.info(`[${this.instanceId}] createFromMvc apelat`);
     try {
-      const parsedTaxa = parseFloat(data.TaxaStandardInscriere as string) || 0;
-      const turneuNou = await this.turneuAccessor.addEntity({
-        NumeTurneu: data.NumeTurneu,
-        TaxaStandardInscriere: parsedTaxa,
-        Status: data.Status,
-        JocId: 1 // Hardcodat temporar pentru exemplul MVC
-      });
-
-      // Se adaugă automat o notificare când se creează un turneu nou
-      if (this.notificareAccessor) {
-        await this.notificareAccessor.addNotificare(
-          'Turneu Nou Adăugat',
-          `Turneul "${data.NumeTurneu}" a fost programat cu succes (Taxă: ${parsedTaxa} RON, Status: ${data.Status || 'Programat'}).`
-        );
-      }
-
-      this.invalidateTurneuCache(turneuNou?.Id);
-      this.logger.info(`[${this.instanceId}] Turneu creat prin MVC cu id=${turneuNou?.Id}`);
-      return turneuNou;
+      return await this.createTurneuInternal(data, 'MVC', false);
     } catch (error) {
-      this.logger.error(error, `Error on creating turneu "${data.NumeTurneu}" via MVC`);
+      this.logger.error(error, 'Error on creating turneu via MVC');
       throw error;
     }
   }
 
-  async updateFromMvc(id: number, data: UpdateTurneuDto): Promise<any> {
+  async updateFromMvc(id: number, data: UpdateTurneuDto): Promise<Turneu> {
     this.logger.info(`[${this.instanceId}] updateFromMvc(${id}) apelat`);
     try {
-      const updated = await this.turneuAccessor.updateEntity(id, {
-        NumeTurneu: data.NumeTurneu,
-        TaxaStandardInscriere: parseFloat(data.TaxaStandardInscriere as string) || 0,
-        Status: data.Status
-      });
-      this.invalidateTurneuCache(id);
-      this.logger.info(`[${this.instanceId}] Turneu actualizat prin MVC id=${id}`);
-      return updated;
+      return await this.updateTurneuInternal(id, data, 'MVC', false);
     } catch (error) {
       this.logger.error(error, `Error on updating turneu id=${id} via MVC`);
       throw error;
     }
   }
 
-  async softDelete(id: number): Promise<any> {
-    this.logger.info(`[${this.instanceId}] softDelete(${id}) apelat`);
+  async softDelete(id: number): Promise<Turneu> {
+    const validId = parsePositiveInt(id, 'id');
+    this.logger.info(`[${this.instanceId}] softDelete(${validId}) apelat`);
     try {
-      const existent = await this.turneuAccessor.getById(id);
-      if (!existent) {
-        this.logger.warn(`[${this.instanceId}] softDelete(${id}) eșuat - turneul nu a fost găsit`);
-        throw new Error('Turneul nu a fost găsit sau este deja șters');
+      const deleted = await this.turneuAccessor.softDelete(validId);
+      if (!deleted) {
+        this.logger.warn(`[${this.instanceId}] softDelete(${validId}) eșuat - turneul nu a fost găsit`);
+        throw new NotFoundError('Turneul nu a fost găsit sau este deja șters.');
       }
-      const deleted = await this.turneuAccessor.softDelete(id);
-      this.invalidateTurneuCache(id);
-      this.logger.info(`[${this.instanceId}] Turneu șters logic (softDelete) id=${id}`);
+      this.invalidateTurneuCache(validId);
+      this.logger.info(`[${this.instanceId}] Turneu șters logic (softDelete) id=${validId}`);
       return deleted;
     } catch (error) {
-      this.logger.error(error, `Error on soft deleting turneu id=${id}`);
+      this.logger.error(error, `Error on soft deleting turneu id=${validId}`);
       throw error;
     }
   }
 
   // ==========================================
-  // METODE PENTRU API CONTROLLER (Folosind DTO-uri pentru securitate/filtrare)
+  // METODE PENTRU API CONTROLLER (DTO Security)
   // ==========================================
 
-  /**
-   * Rol DTO: Returnează doar câmpurile destinate consumatorului API extern,
-   * ascunzând câmpurile interne precum 'IsDeleted' sau 'JocId'.
-   */
   async getAllApiDtos(): Promise<TurneuApiDto[]> {
     this.logger.debug(`[${this.instanceId}] getAllApiDtos apelat (mapare în DTO)`);
     try {
-      return await this.getOrSetCache<TurneuApiDto[]>('turnee_apidtos_all', async () => {
-        const turnee = await this.turneuAccessor.getAll();
-        return turnee.map(t => new TurneuApiDto(
-          t.Id,
-          t.NumeTurneu,
-          t.TaxaStandardInscriere,
-          t.Status || ''
-        ));
-      });
+      return await getOrSetCache<TurneuApiDto[]>(
+        this.cacheManager,
+        this.logger,
+        'turnee_apidtos_all',
+        async () => {
+          const turnee = await this.turneuAccessor.getAll();
+          return turnee.map(t => this.toApiDto(t));
+        },
+        this.instanceId
+      );
     } catch (error) {
       this.logger.error(error, 'Error on getting turnee API DTOs from db');
       throw error;
@@ -212,62 +294,41 @@ export class TurneuService implements ITurneuService {
   }
 
   async getApiDtoById(id: number): Promise<TurneuApiDto | null> {
-    this.logger.debug(`[${this.instanceId}] getApiDtoById(${id}) apelat`);
+    const validId = parsePositiveInt(id, 'id');
+    this.logger.debug(`[${this.instanceId}] getApiDtoById(${validId}) apelat`);
     try {
-      return await this.getOrSetCache<TurneuApiDto | null>(`turneu_apidto_${id}`, async () => {
-        const turneu = await this.turneuAccessor.getById(id);
-        if (!turneu) return null;
-        return new TurneuApiDto(
-          turneu.Id,
-          turneu.NumeTurneu,
-          turneu.TaxaStandardInscriere,
-          turneu.Status || ''
-        );
-      });
+      return await getOrSetCache<TurneuApiDto | null>(
+        this.cacheManager,
+        this.logger,
+        `turneu_apidto_${validId}`,
+        async () => {
+          const turneu = await this.turneuAccessor.getById(validId);
+          return turneu ? this.toApiDto(turneu) : null;
+        },
+        this.instanceId
+      );
     } catch (error) {
-      this.logger.error(error, `Error on getting turneu API DTO id=${id} from db`);
+      this.logger.error(error, `Error on getting turneu API DTO id=${validId} from db`);
       throw error;
     }
   }
 
-  async createFromApi(data: CreateTurneuDto): Promise<any> {
-    this.logger.info(`[${this.instanceId}] createFromApi apelat pentru "${data.NumeTurneu}"`);
+  async createFromApi(data: CreateTurneuDto): Promise<TurneuApiDto> {
+    this.logger.info(`[${this.instanceId}] createFromApi apelat`);
     try {
-      const parsedTaxa = parseFloat(data.TaxaStandardInscriere as string) || 0;
-      const turneuNou = await this.turneuAccessor.addEntity({
-        NumeTurneu: data.NumeTurneu,
-        TaxaStandardInscriere: parsedTaxa,
-        Status: data.Status,
-        JocId: data.JocId ? parseInt(data.JocId as string) : 1
-      });
-
-      if (this.notificareAccessor) {
-        await this.notificareAccessor.addNotificare(
-          'Turneu Nou Adăugat (API)',
-          `Turneul "${data.NumeTurneu}" a fost creat prin API (Taxă: ${parsedTaxa} RON).`
-        );
-      }
-
-      this.invalidateTurneuCache(turneuNou?.Id);
-      this.logger.info(`[${this.instanceId}] Turneu creat prin API cu id=${turneuNou?.Id}`);
-      return turneuNou;
+      const created = await this.createTurneuInternal(data, 'API', true);
+      return this.toApiDto(created);
     } catch (error) {
-      this.logger.error(error, `Error on creating turneu "${data.NumeTurneu}" via API`);
+      this.logger.error(error, 'Error on creating turneu via API');
       throw error;
     }
   }
 
-  async updateFromApi(id: number, data: UpdateTurneuDto): Promise<any> {
+  async updateFromApi(id: number, data: UpdateTurneuDto): Promise<TurneuApiDto> {
     this.logger.info(`[${this.instanceId}] updateFromApi(${id}) apelat`);
     try {
-      const updated = await this.turneuAccessor.updateEntity(id, {
-        NumeTurneu: data.NumeTurneu,
-        TaxaStandardInscriere: parseFloat(data.TaxaStandardInscriere as string) || 0,
-        Status: data.Status
-      });
-      this.invalidateTurneuCache(id);
-      this.logger.info(`[${this.instanceId}] Turneu actualizat prin API id=${id}`);
-      return updated;
+      const updated = await this.updateTurneuInternal(id, data, 'API', true);
+      return this.toApiDto(updated);
     } catch (error) {
       this.logger.error(error, `Error on updating turneu id=${id} via API`);
       throw error;

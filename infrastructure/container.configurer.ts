@@ -1,9 +1,17 @@
-import { createContainer, asClass, asValue, Lifetime, AwilixContainer } from 'awilix';
+import {
+  createContainer,
+  asClass,
+  asValue,
+  Lifetime,
+  type LifetimeType,
+  AwilixContainer
+} from 'awilix';
 import { PrismaClient } from '@prisma/client';
+import { loadEnv } from './env.loader';
 
 // Accessors (Data Access Layer)
 import { TurneuAccessor } from '../turneu.accessor';
-import { InscriereAccessor } from '../inscriere.accesor';
+import { InscriereAccessor } from '../inscriere.accessor';
 import { NotificareAccessor } from '../notificare.accessor';
 import { SponsorAccessor } from '../sponsor.accessor';
 
@@ -14,6 +22,8 @@ import { LogManager } from './logger.service';
 // Services (Business Layer)
 import { TurneuService } from '../services/turneu.service';
 import { InscriereService } from '../services/inscriere.service';
+import { SponsorService } from '../services/sponsor.service';
+import { NotificareService } from '../services/notificare.service';
 
 // Controllers (Presentation Layer)
 import { TurneuController } from '../turneu.controller';
@@ -24,37 +34,36 @@ import { NotificareController } from '../notificare.controller';
 
 /**
  * CONFIGURARE LIFETIME PENTRU SERVICII (Laboratorul 10 - Exercițiul 3)
- * 
- * Schimbați valoarea de mai jos pentru a testa cele 3 durate de viață:
- * - Lifetime.SINGLETON: O singură instanță pe toată durata de viață a aplicației (același instanceId mereu)
- * - Lifetime.SCOPED: O instanță nouă pentru fiecare cerere HTTP (același instanceId pe parcursul aceluiași request)
- * - Lifetime.TRANSIENT: O instanță nouă la fiecare rezolvare/injectare (instanceId diferit de fiecare dată)
+ * Valori posibile: Lifetime.SINGLETON, Lifetime.SCOPED, Lifetime.TRANSIENT
  */
-export const CURRENT_LIFETIME = Lifetime.SCOPED;
+export const CURRENT_LIFETIME: LifetimeType = Lifetime.SCOPED;
 
 export class ContainerConfigurer {
-  private static container: AwilixContainer;
+  private static container: AwilixContainer | undefined;
+  private static prismaInstance: PrismaClient | undefined;
   private static readonly logger = LogManager.getCurrentClassLogger('ContainerConfigurer');
 
-  public static configureContainer(serviceLifetime: Lifetime = CURRENT_LIFETIME): AwilixContainer {
-    const container = createContainer();
+  public static configureContainer(serviceLifetime: LifetimeType = CURRENT_LIFETIME): AwilixContainer {
+    loadEnv();
 
+    if (this.prismaInstance) {
+      void this.prismaInstance.$disconnect().catch(() => {});
+    }
+
+    const prisma = new PrismaClient();
+    this.prismaInstance = prisma;
+
+    const container = createContainer();
     this.logger.info(`Configurare DI container cu Service Lifetime = ${serviceLifetime}`);
 
-    // ==========================================
-    // 1. Prisma Client (Database Context) & MemoryCache (Lab 11)
-    // Înregistrate ca Singleton
-    // ==========================================
+    // 1. Infrastructure & Database Context (Singleton)
     container.register({
-      prisma: asValue(new PrismaClient()),
+      prisma: asValue(prisma),
       cacheTime: asValue(60),
       cacheManager: asClass(MemoryCacheService).singleton()
     });
 
-    // ==========================================
-    // 2. Data Access Layer (Accessors)
-    // Înregistrați ca Singleton
-    // ==========================================
+    // 2. Data Access Layer (Singleton)
     container.register({
       turneuAccessor: asClass(TurneuAccessor).singleton(),
       inscriereAccessor: asClass(InscriereAccessor).singleton(),
@@ -62,19 +71,15 @@ export class ContainerConfigurer {
       sponsorAccessor: asClass(SponsorAccessor).singleton()
     });
 
-    // ==========================================
-    // 3. Business Layer (Services) - Subiectul Exercițiului 3
-    // Durata de viață este configurabilă: SINGLETON, SCOPED, TRANSIENT
-    // ==========================================
+    // 3. Business Layer (durată de viață configurabilă)
     container.register({
       turneuService: asClass(TurneuService).setLifetime(serviceLifetime),
-      inscriereService: asClass(InscriereService).setLifetime(serviceLifetime)
+      inscriereService: asClass(InscriereService).setLifetime(serviceLifetime),
+      sponsorService: asClass(SponsorService).setLifetime(serviceLifetime),
+      notificareService: asClass(NotificareService).setLifetime(serviceLifetime)
     });
 
-    // ==========================================
-    // 4. Presentation Layer (Controllers)
-    // Înregistrați ca Scoped (rezolvați per request HTTP)
-    // ==========================================
+    // 4. Presentation Layer (Scoped per cerere HTTP)
     container.register({
       turneuController: asClass(TurneuController).scoped(),
       turneuApiController: asClass(TurneuApiController).scoped(),
@@ -93,5 +98,17 @@ export class ContainerConfigurer {
     }
     return this.container;
   }
+
+  public static async dispose(): Promise<void> {
+    if (this.prismaInstance) {
+      await this.prismaInstance.$disconnect();
+      this.prismaInstance = undefined;
+    }
+    if (this.container) {
+      await this.container.dispose();
+      this.container = undefined;
+    }
+  }
 }
-export { Lifetime };
+
+export { Lifetime, type LifetimeType };

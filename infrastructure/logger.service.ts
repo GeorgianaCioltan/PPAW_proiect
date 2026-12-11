@@ -29,29 +29,43 @@ const customLevels = {
 };
 
 winston.addColors(customLevels.colors);
+const levelColorizer = winston.format.colorize();
 
-const logFormat = winston.format.combine(
-  winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss.SSS' }),
-  winston.format.errors({ stack: true }),
-  winston.format.printf(({ timestamp, level, context, message, stack, ...rest }) => {
-    const cls = context ? `[${context}] ` : '';
-    const extraKeys = Object.keys(rest);
-    const metaStr = extraKeys.length > 0 ? ` | ${JSON.stringify(rest)}` : '';
-    const stackStr = stack ? `\n${stack}` : '';
-    return `${timestamp} | ${level.toUpperCase().padEnd(5)} | ${cls}${message}${metaStr}${stackStr}`;
-  })
-);
+function sanitizeLogText(text: string): string {
+  return text.replace(/[\r\n]+/g, ' ');
+}
+
+function buildPrintfFormat(colorizeLevel: boolean) {
+  return winston.format.combine(
+    winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss.SSS' }),
+    winston.format.errors({ stack: true }),
+    winston.format.printf(({ timestamp, level, context, message, stack, ...rest }) => {
+      const cls = context ? `[${context}] ` : '';
+      const rawLevel = String(level);
+      const paddedLevel = rawLevel.toUpperCase().padEnd(5);
+      const displayLevel = colorizeLevel
+        ? levelColorizer.colorize(rawLevel, paddedLevel)
+        : paddedLevel;
+
+      const extraKeys = Object.keys(rest);
+      const metaStr = extraKeys.length > 0 ? ` | ${JSON.stringify(rest)}` : '';
+      const safeMessage = sanitizeLogText(String(message ?? ''));
+      const stackStr = stack ? `\n${stack}` : '';
+      return `${timestamp} | ${displayLevel} | ${cls}${safeMessage}${metaStr}${stackStr}`;
+    })
+  );
+}
 
 /**
  * Configurare echivalentă NLog.config pentru Node.js/TypeScript folosind Winston:
  * - logs/log.txt: fișierul principal de loguri (minlevel="Trace")
- * - logs/log.YYYYMMDD.txt: arhivare/rotație zilnică după dată (archiveEvery="Day", archiveDateFormat="yyyyMMdd")
- * - Console: afișare în timp real în terminal
+ * - logs/log.YYYYMMDD.txt: arhivare/rotație zilnică după dată
+ * - Console: afișare colorată în terminal fără coruperea secvențelor ANSI
  */
 const baseWinstonLogger = winston.createLogger({
   levels: customLevels.levels,
   level: 'trace',
-  format: logFormat,
+  format: buildPrintfFormat(false),
   transports: [
     new winston.transports.File({
       filename: path.join(logsDir, 'log.txt'),
@@ -66,10 +80,7 @@ const baseWinstonLogger = winston.createLogger({
     }),
     new winston.transports.Console({
       level: 'debug',
-      format: winston.format.combine(
-        winston.format.colorize({ all: false, level: true }),
-        logFormat
-      )
+      format: buildPrintfFormat(true)
     })
   ]
 });
@@ -116,10 +127,6 @@ class WinstonClassLogger implements ILogger {
   }
 }
 
-/**
- * Echivalentul clasei statice LogManager din NLog:
- *   protected Logger logger = LogManager.GetCurrentClassLogger();
- */
 export class LogManager {
   public static getCurrentClassLogger(className: string): ILogger {
     return new WinstonClassLogger(className);

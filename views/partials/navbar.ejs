@@ -1,0 +1,41 @@
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom py-3 shadow-sm">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/turnee">
+                <span class="brand-pill"><i class="bi bi-trophy-fill"></i></span>
+                <span>Tournament Manager</span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <li class="nav-item">
+                        <a class="nav-link <%= activePage === 'turnee' ? 'active' : '' %>" href="/turnee">
+                            <i class="bi bi-trophy me-1"></i> Turnee
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <%= activePage === 'inscrieri' ? 'active' : '' %>" href="/inscrieri">
+                            <i class="bi bi-card-checklist me-1"></i> Subscripții
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <%= activePage === 'sponsori' ? 'active' : '' %>" href="/sponsori">
+                            <i class="bi bi-patch-check me-1"></i> Sponsori
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning <%= activePage === 'notificari' ? 'active' : '' %>" href="/notificari">
+                            <i class="bi bi-bell-fill me-1"></i> Notificări
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <%= activePage === 'api-dashboard' ? 'active' : '' %>" href="/api-dashboard">
+                            <i class="bi bi-braces me-1"></i> API Dashboard
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>

@@ -2,7 +2,7 @@
 
 **Tema aleasă:** CLUTCH — Platformă de organizare a turneelor de jocuri video  
 **Student:** Cioltan I. Georgiana (Grupa `3711a`)  
-**Tehnologii utilizate:** Node.js, Express.js v5, TypeScript, PostgreSQL, Prisma ORM, EJS, Bootstrap 5, Awilix DI, Winston  
+**Tehnologii utilizate:** Node.js, Express.js v5, TypeScript 7, PostgreSQL, Prisma ORM 5, EJS, Bootstrap 5, Awilix DI, Winston  
 **Repository Git:** `https://github.com/GeorgianaCioltan/PPAW_proiect`
 
 ---
@@ -11,27 +11,26 @@
 
 ### 1.1 Paradigme utilizate
 
-Proiectul **CLUTCH** combină mai multe paradigme arhitecturale și de dezvoltare studiate pe parcursul laboratoarelor PPAW:
+Proiectul **CLUTCH** îmbină paradigmele moderne de dezvoltare web studiate în laboratoarele PPAW 1–12:
 
 1. **Arhitectură Multi-Tier (Layered Architecture)** *(Lab 2 & Lab 10)*:
-   - **Presentation Layer:** Controllere Express (`*.controller.ts`, `turneu.api.controller.ts`) și șabloane server-side (`views/*.ejs`).
-   - **Business Logic Layer:** Servicii dedicate (`services/turneu.service.ts`, `services/inscriere.service.ts`) care gestionează validarea, maparea DTO/ViewModel, orchestrarea notificărilor și strategia de caching.
-   - **Data Access Layer:** Clase `Accessor` (`turneu.accessor.ts`, `inscriere.accesor.ts`, `sponsor.accessor.ts`, `notificare.accessor.ts`) responsabile exclusiv de operațiile CRUD cu baza de date prin Prisma.
-   - **Infrastructure & Domain Models:** Containerul DI (`infrastructure/container.configurer.ts`), serviciul de cache (`infrastructure/memory-cache.service.ts`), sistemul de loguri (`infrastructure/logger.service.ts`), interfețe (`interfaces/`) și modele/DTO-uri (`*.model.ts`, `*.dto.ts`).
+   - **Presentation Layer:** Controllere Express subțiri (`*.controller.ts`, `turneu.api.controller.ts`), middleware HTTP ([`infrastructure/http.middleware.ts`](infrastructure/http.middleware.ts)) și șabloane modulare EJS (`views/`, `views/partials/`).
+   - **Business Logic Layer:** Servicii dedicate (`services/turneu.service.ts`, `services/inscriere.service.ts`, `services/sponsor.service.ts`, `services/notificare.service.ts`) responsabile de regulile de business, validare, maparea DTO/ViewModel, tranzacții și caching.
+   - **Data Access Layer:** Clase `Accessor` tipizate (`turneu.accessor.ts`, `inscriere.accessor.ts`, `sponsor.accessor.ts`, `notificare.accessor.ts`) care încapsulează interogările Prisma către PostgreSQL.
+   - **Infrastructure & Domain Contracts:** Container IoC (`infrastructure/container.configurer.ts`), încărcare mediu (`infrastructure/env.loader.ts`), cache (`infrastructure/memory-cache.service.ts`), logging (`infrastructure/logger.service.ts`), validare/erori (`infrastructure/validation.ts`, `infrastructure/errors.ts`), interfețe (`interfaces/`) și modele/DTO-uri (`*.model.ts`, `*.dto.ts`).
 2. **MVC (Model–View–Controller)** *(Lab 5 & Lab 6)*:
-   - Implementat pentru modulele web clasice (`/turnee`, `/inscrieri`, `/sponsori`, `/notificari`), folosind **EJS** ca motor de randare a view-urilor și clase dedicate de tip ViewModel (`TurneuViewModel`, `InscriereIndexViewModel`, `InscriereCreateViewModel`) care adaptează datele (inclusiv join-uri între tabele cu chei străine) pentru interfața utilizator.
+   - Implementat pentru modulele web (`/turnee`, `/inscrieri`, `/sponsori`, `/notificari`), folosind **EJS** cu partial-uri reutilizabile (`head.ejs`, `navbar.ejs`, `footer.ejs`) și ViewModel-uri dedicate (`TurneuViewModel`, `InscriereIndexViewModel`, `InscriereCreateViewModel`) inclusiv pentru relații cu chei străine.
 3. **Web API RESTful + Front-End dinamic (`fetch()`)** *(Lab 7 & Lab 8)*:
-   - Expunere de endpoint-uri JSON la `/api/turnee` (`GET`, `GET /:id`, `POST`, `PUT`, `DELETE`) decuplate de schema bazei de date prin **DTO-uri** (`TurneuApiDto`, `CreateTurneuDto`, `UpdateTurneuDto`).
-   - Consumator Front-End dedicat la `/api-dashboard` (`views/api-dashboard.ejs`) care execută operații CRUD asincrone prin `fetch()` fără reîncărcarea paginii.
+   - API JSON pe `/api/turnee` (`GET`, `GET /:id`, `POST`, `PUT`, `DELETE`) protejat prin DTO-uri (`TurneuApiDto`, `CreateTurneuDto`, `UpdateTurneuDto`) și consumat asincron în [`views/api-dashboard.ejs`](views/api-dashboard.ejs).
 4. **ORM Code First** *(Lab 4)*:
-   - Modelele de date și relațiile sunt definite declarativ în [`prisma/schema.prisma`](prisma/schema.prisma), iar baza de date PostgreSQL este creată și actualizată incremental prin **migrări SQL versionate** în `prisma/migrations/` (spre deosebire de abordarea *ORM Database First / Schema First* din Lab 3, unde structura SQL existentă generează clasele prin introspecție).
+   - Modelele relaționale sunt declarate în [`prisma/schema.prisma`](prisma/schema.prisma) (`13` modele), iar schema PostgreSQL evoluează prin migrări SQL versionate în `prisma/migrations/` (spre deosebire de *Database First / Schema First* din Lab 3).
 5. **Soft Delete vs. Hard Delete** *(Lab 9)*:
-   - **Soft Delete (`IsDeleted = true`)** aplicat entităților referențiate de alte tabele sau cu valoare istorică/financiară (`Turneu`, `Sponsor`), omițându-le din interogările standard `getAll` și `getById`.
-   - **Hard Delete** (ștergere fizică) aplicat entităților independente fără dependențe externe (`Notificare`).
-6. **Dependency Injection (IoC) & Inversion of Control** *(Lab 10)*:
-   - Decuplarea modulelor prin interfețe (`ITurneuService`, `IInscriereService`, `ITurneuAccessor`, `IInscriereAccessor`, `ISponsorAccessor`, `INotificareAccessor`, `ICache`, `ILogger`) și injectarea dependențelor prin constructor folosind containerul `awilix`, cu durate de viață configurabile (`SINGLETON`, `SCOPED`, `TRANSIENT`).
+   - **Soft Delete (`IsDeleted = true`)** pentru `Turneu` și `Sponsor` (cu blocarea modificărilor ulterioare pe înregistrările șterse și păstrarea istoricului financiar/înscrierilor).
+   - **Hard Delete** (ștergere fizică) pentru `Notificare`.
+6. **Dependency Injection (IoC)** *(Lab 10)*:
+   - Decuplare completă prin interfețe (`interfaces/`) și container `awilix` cu per-request scope și durate de viață comutabile (`SINGLETON`, `SCOPED`, `TRANSIENT`).
 7. **In-Memory Caching & Structured Logging** *(Lab 11)*:
-   - Cache în memorie (`MemoryCacheService`) la nivel de Business Layer cu TTL configurabil și invalidare la modificări, respectiv logging multi-transport cu `winston` și rotație zilnică a fișierelor.
+   - `MemoryCacheService` (`ICache`) cu TTL absolut, limită de capacitate și invalidare coordonată, alături de `LogManager` peste `winston` și `winston-daily-rotate-file`.
 
 ---
 
@@ -39,23 +38,22 @@ Proiectul **CLUTCH** combină mai multe paradigme arhitecturale și de dezvoltar
 
 | Alegere tehnică | Motivație și avantaje pentru platforma CLUTCH |
 | :--- | :--- |
-| **Node.js + Express.js v5 + TypeScript** | Permite utilizarea aceluiași ecosistem JavaScript/TypeScript pe server și în client, timp redus de dezvoltare pentru rute MVC și JSON API, iar TypeScript oferă contracte clare prin interfețe (`interfaces/`). |
-| **PostgreSQL + Prisma ORM (Code First)** | O platformă de turnee are relații puternice între entități (`Utilizator`, `Echipa`, `Turneu`, `Meci`, `Inscriere`, `Factura`, `FeedbackComportament`). Prisma oferă o sursă unică de adevăr (`schema.prisma`), migrări automate reproductibile și prevenirea SQL Injection prin interogări parametrizate. Abordarea **Code First** a fost preferată față de *Database First* deoarece schema aplicației a evoluat iterativ de la un laborator la altul (adăugare `Sponsor`, `Notificare`, `IsDeleted`). |
-| **MVC (EJS) + REST API (hibrid)** | MVC cu EJS oferă generare rapidă pe server a formularelor și tabelelor administrative, în timp ce Web API-ul (`/api/turnee`) permite integrarea cu interfețe moderne bazate pe `fetch()` (`/api-dashboard`), aplicații mobile sau clienți externi (Postman). |
-| **DTO-uri și ViewModel-uri separate** | Previn expunerea câmpurilor interne ale bazei de date (*Information Hiding*, ex. `IsDeleted`, `JocId`) și protejează împotriva modificărilor neautorizate (*Over-Posting / Mass Assignment*). |
-| **Soft Delete pe `Turneu` și `Sponsor`** | Ștergerea fizică a unui turneu ar invalida înscrierile, meciurile, feedback-urile și facturile asociate; ștergerea fizică a unui sponsor ar pierde evidența sumelor oferite. |
-| **Awilix DI + Business Layer** | Elimină instanțierile directe cu `new`, izolează logica de business de HTTP (`req`/`res`) și de ORM, permițând schimbarea implementării sau a duratei de viață (`SINGLETON`/`SCOPED`/`TRANSIENT`) dintr-un singur punct (`ContainerConfigurer`). |
-| **MemoryCache + Winston** | Reduce interogările repetate către PostgreSQL pentru listările frecvente (`/turnee`, `/inscrieri`, `/api/turnee`) și asigură trasabilitatea erorilor și a operațiilor în fișiere zilnice (`logs/log.YYYYMMDD.txt`). |
+| **Node.js + Express.js v5 + TypeScript** | Ecosistem unitar JS/TS pentru backend și client, propagare nativă a erorilor asincrone în Express 5 și verificare statică strictă (`strict: true`) prin TypeScript. |
+| **PostgreSQL + Prisma ORM (Code First)** | Modelează natural relațiile complexe ale platformei (`Utilizator`, `Joc`, `Turneu`, `Echipa`, `Meci`, `Inscriere`, `Factura`, `FeedbackComportament`), garantează interogări parametrizate și permite migrări reproductibile pe orice mediu. |
+| **MVC (EJS) + REST API (hibrid)** | MVC oferă formulare server-side rapide și sigure (cu escape automat `<%= ... %>` și protecție CSRF), iar REST API-ul permite integrarea cu interfețe dinamice `fetch()` și clienți externi (Postman). |
+| **DTO-uri și ViewModel-uri separate** | Asigură *Information Hiding* (câmpurile interne `IsDeleted`, `JocId` nu sunt expuse pe `/api/turnee`) și previn manipularea datelor critice din client (de ex. calculul taxei de înscriere are loc exclusiv pe server din baza de date). |
+| **Soft Delete pe `Turneu` și `Sponsor`** | Păstrează integritatea referențială și istoricul financiar al înscrierilor și sponsorizărilor. |
+| **Awilix DI + Business Layer** | Elimină cuplajul strâns (`new`), menține controllerele subțiri și permite testarea unitară cu mock-uri pe interfețe. |
+| **MemoryCache + Winston** | Reduce interogările redundante către PostgreSQL și oferă trasabilitate completă a operațiilor și erorilor în fișiere zilnice. |
 
 ---
 
 ### 1.3 Arhitectura aplicației
 
-Aplicația este organizată modular astfel încât fiecare strat să comunice doar cu stratul adiacent (cu excepția modulelor `Sponsor` și `Notificare`, care comunică direct cu stratul de acces la date):
-
 ```mermaid
 flowchart TD
-    Client["Browser / Postman / API Dashboard (fetch)"] --> App["app.ts (Express v5 + Middleware Per-Request Scope)"]
+    Client["Browser / Postman / API Dashboard (fetch)"] --> MW["Middleware (Security Headers, CSRF, Rate Limit, DI Scope, Param :id)"]
+    MW --> App["app.ts (Express v5 Router + Global Error Handler)"]
 
     App -->|"MVC /turnee"| TC["TurneuController"]
     App -->|"API /api/turnee"| TAC["TurneuApiController"]
@@ -63,18 +61,22 @@ flowchart TD
     App -->|"MVC /sponsori"| SC["SponsorController"]
     App -->|"MVC /notificari"| NC["NotificareController"]
 
-    TC --> TS["TurneuService (Business Layer)"]
+    TC --> TS["TurneuService"]
     TAC --> TS
-    IC --> IS["InscriereService (Business Layer)"]
+    IC --> IS["InscriereService"]
+    SC --> SS["SponsorService"]
+    NC --> NS["NotificareService"]
 
     TS --> Cache["MemoryCacheService (ICache - Singleton)"]
     IS --> Cache
+    SS --> Cache
+    NS --> Cache
 
     TS --> TA["TurneuAccessor"]
-    TS --> NA["NotificareAccessor"]
     IS --> IA["InscriereAccessor"]
-    SC --> SA["SponsorAccessor"]
-    NC --> NA
+    IS --> TA
+    SS --> SA["SponsorAccessor"]
+    NS --> NA["NotificareAccessor"]
 
     TA --> Prisma["PrismaClient (Singleton)"]
     IA --> Prisma
@@ -82,29 +84,29 @@ flowchart TD
     NA --> Prisma
     Prisma --> DB[("PostgreSQL (lab4_codefirst)")]
 
-    TC -.->|"render"| Views["views/*.ejs (EJS + Bootstrap 5)"]
+    TC -.->|"render"| Views["views/*.ejs + views/partials/*.ejs"]
     IC -.->|"render"| Views
     SC -.->|"render"| Views
     NC -.->|"render"| Views
     App -.->|"render /api-dashboard"| Views
 
     DI["ContainerConfigurer (Awilix IoC)"] -.->|"configurează & injectează"| App
-    Logger["LogManager (Winston + DailyRotateFile)"] -.->|"scrie în consolă & logs/"| Logs["logs/log.txt & log.YYYYMMDD.txt"]
+    Logger["LogManager (Winston + DailyRotateFile)"] -.->|"consolă & logs/"| Logs["logs/log.txt & log.YYYYMMDD.txt"]
 ```
 
-#### Rolul modulelor și interacțiunea dintre ele
+#### Modulele aplicației și interacțiunea dintre ele
 
 | Modul / Director | Fișiere reprezentative | Rol în arhitectură |
 | :--- | :--- | :--- |
-| **Entry Point & Routing** | [`app.ts`](app.ts) | Inițializează Express, configurează containerul DI, creează câte un `scope` Awilix per cerere HTTP, mapează rutele MVC și API și pornește serverul pe portul `3000`. |
-| **Infrastructură** | [`infrastructure/container.configurer.ts`](infrastructure/container.configurer.ts), [`infrastructure/memory-cache.service.ts`](infrastructure/memory-cache.service.ts), [`infrastructure/logger.service.ts`](infrastructure/logger.service.ts) | Configurează containerul IoC (`awilix`), implementează cache-ul în memorie (`ICache`) și sistemul de logging (`ILogger` peste Winston). |
-| **Interfețe (Contracte)** | [`interfaces/*.interface.ts`](interfaces/index.ts) | Definesc contractele dintre straturi (`ITurneuService`, `IInscriereService`, `ITurneuAccessor`, `IInscriereAccessor`, `ISponsorAccessor`, `INotificareAccessor`, `ICache`, `ILogger`). |
-| **Presentation Layer** | [`turneu.controller.ts`](turneu.controller.ts), [`turneu.api.controller.ts`](turneu.api.controller.ts), [`inscriere.controller.ts`](inscriere.controller.ts), [`sponsor.controller.ts`](sponsor.controller.ts), [`notificare.controller.ts`](notificare.controller.ts) | Primesc cererile HTTP, extrag parametrii/corpul (`req.params`, `req.body`), apelează serviciile (sau accessorii la sponsori/notificări) și returnează view-uri EJS sau răspunsuri JSON. |
-| **Business Layer** | [`services/turneu.service.ts`](services/turneu.service.ts), [`services/inscriere.service.ts`](services/inscriere.service.ts) | Conțin logica de business, transformarea entităților în ViewModel/DTO, orchestrarea notificărilor, gestionarea cache-ului și invalidarea acestuia. |
-| **Data Access Layer** | [`turneu.accessor.ts`](turneu.accessor.ts), [`inscriere.accesor.ts`](inscriere.accesor.ts), [`sponsor.accessor.ts`](sponsor.accessor.ts), [`notificare.accessor.ts`](notificare.accessor.ts) | Încapsulează interogările Prisma către PostgreSQL (`findMany`, `findFirst`, `create`, `update`, `delete`), inclusiv filtrarea `IsDeleted: false`. |
-| **Modele & DTO-uri** | [`turneu.model.ts`](turneu.model.ts), [`turneu.dto.ts`](turneu.dto.ts), [`inscriere.model.ts`](inscriere.model.ts), [`inscriere.dto.ts`](inscriere.dto.ts) | Structuri pentru afișarea în view-uri (ViewModels) și contracte de intrare/ieșire API (DTO). |
-| **Views (UI)** | [`views/`](views/index.ejs) | 12 șabloane EJS stilizate cu Bootstrap 5, inclusiv dashboard-ul API bazat pe `fetch()` ([`views/api-dashboard.ejs`](views/api-dashboard.ejs)). |
-| **Persistență & Migrări** | [`prisma/schema.prisma`](prisma/schema.prisma), `prisma/migrations/`, [`prisma/seed.js`](prisma/seed.js) | Definirea celor 13 tabele relaționale, istoricul modificărilor SQL și scriptul de populare inițială. |
+| **Entry Point & Routing** | [`app.ts`](app.ts) | Expune `createApp()`, configurează motorul EJS (inclusiv din `dist/`), aplică middleware-urile, definește rutele MVC/API, pornește serverul pe `process.env.PORT \|\| 3000` și gestionează `SIGINT`/`SIGTERM`. |
+| **Infrastructură** | [`infrastructure/container.configurer.ts`](infrastructure/container.configurer.ts), [`infrastructure/http.middleware.ts`](infrastructure/http.middleware.ts), [`infrastructure/memory-cache.service.ts`](infrastructure/memory-cache.service.ts), [`infrastructure/logger.service.ts`](infrastructure/logger.service.ts), [`infrastructure/validation.ts`](infrastructure/validation.ts), [`infrastructure/errors.ts`](infrastructure/errors.ts), [`infrastructure/env.loader.ts`](infrastructure/env.loader.ts) | Containerul IoC Awilix, middleware-urile HTTP (CSRF, rate limit, headere securitate, validare `:id`, error handler global), caching, logging, validare strictă și încărcarea `.env`. |
+| **Interfețe (Contracte)** | [`interfaces/*.interface.ts`](interfaces/index.ts) | Contractele tipizate pentru toate serviciile, accessorii, cache și logger. |
+| **Presentation Layer** | [`turneu.controller.ts`](turneu.controller.ts), [`turneu.api.controller.ts`](turneu.api.controller.ts), [`inscriere.controller.ts`](inscriere.controller.ts), [`sponsor.controller.ts`](sponsor.controller.ts), [`notificare.controller.ts`](notificare.controller.ts) | Controllere subțiri (fără logică de business, fără access direct la DB și fără `try/catch` repetitiv) care delegă execuția către `Services`. |
+| **Business Layer** | [`services/turneu.service.ts`](services/turneu.service.ts), [`services/inscriere.service.ts`](services/inscriere.service.ts), [`services/sponsor.service.ts`](services/sponsor.service.ts), [`services/notificare.service.ts`](services/notificare.service.ts) | Validarea regulilor de domeniu, maparea DTO/ViewModel, tranzacții, caching și invalidare coordonată. |
+| **Data Access Layer** | [`turneu.accessor.ts`](turneu.accessor.ts), [`inscriere.accessor.ts`](inscriere.accessor.ts), [`sponsor.accessor.ts`](sponsor.accessor.ts), [`notificare.accessor.ts`](notificare.accessor.ts) | Interogări Prisma tipizate, ordonate, cu filtrare `IsDeleted: false` și operații tranzacționale. |
+| **Modele & DTO-uri** | [`turneu.model.ts`](turneu.model.ts), [`turneu.dto.ts`](turneu.dto.ts), [`inscriere.model.ts`](inscriere.model.ts), [`inscriere.dto.ts`](inscriere.dto.ts) | Structuri dedicate interfeței web (ViewModels) și contractelor API (DTOs). |
+| **Views (UI)** | [`views/`](views/index.ejs), [`views/partials/`](views/partials/navbar.ejs), [`views/api-dashboard.ejs`](views/api-dashboard.ejs) | Șabloane EJS modulare cu Bootstrap 5 și dashboard API securizat împotriva XSS. |
+| **Teste Automate** | [`tests/validation-and-cache.test.ts`](tests/validation-and-cache.test.ts), [`tests/services.test.ts`](tests/services.test.ts), [`tests/app.integration.test.ts`](tests/app.integration.test.ts) | Suite de teste unitare și de integrare HTTP/PostgreSQL (`node:test`). |
 
 ---
 
@@ -112,95 +114,68 @@ flowchart TD
 
 ### 2.1 Business Layer – explicat
 
-Nivelul de servicii (`services/`) reprezintă nucleul logic al aplicației și izolează controllerele de detaliile stocării în PostgreSQL. În proiect sunt implementate două servicii principale:
+Nivelul de servicii (`services/`) mediază integral interacțiunea dintre `Controllers` și `Accessors`:
 
 1. **[`TurneuService`](services/turneu.service.ts)** (`implements ITurneuService`):
-   - Primește prin constructor `ITurneuAccessor`, `INotificareAccessor` și `ICache`.
-   - Generează un `instanceId` aleatoriu la instanțiere pentru a evidenția în loguri comportamentul ciclurilor de viață DI (`SINGLETON`, `SCOPED`, `TRANSIENT`).
-   - **Separarea reprezentărilor (MVC vs. API):**
-     - Pentru MVC (`getAllViewModels`, `getViewModelById`, `getRawById`), mapează datele din DB în [`TurneuViewModel`](turneu.model.ts) sau livrează datele brute necesare populării formularului de editare.
-     - Pentru API (`getAllApiDtos`, `getApiDtoById`), transformă entitățile în [`TurneuApiDto`](turneu.dto.ts#L10-L23), formatând câmpurile (`nume_complet`, `taxa_formatata`) și ascunzând câmpurile interne (`IsDeleted`, `JocId`).
-   - **Orchestrare cross-entitate:** La crearea unui turneu (`createFromMvc` și `createFromApi`), serviciul salvează turneul prin `turneuAccessor.addEntity(...)` și declanșează automat crearea unei notificări informative prin `notificareAccessor.addNotificare(...)`.
-   - **Soft Delete cu verificare:** `softDelete(id)` verifică mai întâi dacă turneul există și nu este deja șters (`getById(id)`), apoi marchează `IsDeleted = true`.
-   - **Managementul Cache-ului:** Citirile trec prin metoda privată `getOrSetCache<T>(key, fetcher)` (chei: `turnee_viewmodels_all`, `turneu_viewmodel_<id>`, `turneu_raw_<id>`, `turnee_apidtos_all`, `turneu_apidto_<id>`). La orice operație de scriere (`create*`, `update*`, `softDelete`), `invalidateTurneuCache(id)` șterge atât cheile de turnee (`turnee_*` și cheile individuale), cât și prefixul `inscrieri_*` (deoarece lista și dropdown-ul de înscrieri depind de numele și taxele turneelor).
+   - **Separare MVC vs. API:** `getAllViewModels()` / `getViewModelById()` returnează [`TurneuViewModel`](turneu.model.ts) (incluzând `EstePublic`), iar metodele API (`getAllApiDtos`, `getApiDtoById`, `createFromApi`, `updateFromApi`) returnează exclusiv [`TurneuApiDto`](turneu.dto.ts), ascunzând `IsDeleted` și `JocId`.
+   - **Creare atomică cu notificare:** `createFromMvc` și `createFromApi` rezolvă dinamic `JocId` valid din DB și apelează `turneuAccessor.createWithNotification(...)` într-o tranzacție `prisma.$transaction`, garantând că turneul și notificarea asociată se salvează împreună.
+   - **Protecția entităților șterse logic:** `updateFromMvc`, `updateFromApi` și `softDelete` verifică existența activă (`IsDeleted: false`) și aruncă `NotFoundError` (`404`) dacă turneul a fost șters.
+   - **Invalidare coordonată a cache-ului:** Folosește helper-ul partajat [`getOrSetCache`](infrastructure/cache.helper.ts), iar la modificări invalidează cheile `turnee_*`, `inscrieri_*`, `notificari_*` și cheile individuale `turneu_*_<id>`.
 
 2. **[`InscriereService`](services/inscriere.service.ts)** (`implements IInscriereService`):
-   - Primește `IInscriereAccessor` și `ICache`.
-   - `getAllForIndex()` agregă date din 3 tabele (`Inscriere` + `Utilizator` + `Turneu`) într-un [`InscriereIndexViewModel`](inscriere.model.ts#L2-L16) cu caching pe cheia `inscrieri_all`.
-   - `getCreateViewModel()` pregătește opțiunile pentru dropdown-urile formularului de înscriere (`UtilizatoriDisponibili`, `TurneeDisponibile`) în [`InscriereCreateViewModel`](inscriere.model.ts#L20-L28), stocate în cache sub `inscrieri_create_options`.
-   - `createInscriere(data)` procesează inputul formularului, salvează înscrierea cu status implicit `'Neplatit'` și invalidează cheile `inscrieri_*`.
+   - `getAllForIndex()` agregă `Inscriere`, `Utilizator` și `Turneu` în `InscriereIndexViewModel` (marcând turneele șterse logic ca `(Arhivat)`).
+   - `getCreateViewModel()` furnizează utilizatorii și doar turneele active (`IsDeleted: false`), mapând `TaxaStandardInscriere` în câmpul `Taxa` al `TurneuOption`.
+   - `createInscriere(data)` validează `TurneuId` și `UtilizatorId`, verifică existența activă a turneului și preia **taxa oficială exclusiv din baza de date** (`turneu.TaxaStandardInscriere`), ignorând eventuale prețuri falsificate din client.
 
-> **Notă de implementare:** Entitățile `Sponsor` și `Notificare` sunt gestionate direct de [`SponsorController`](sponsor.controller.ts) și [`NotificareController`](notificare.controller.ts) prin `ISponsorAccessor` și `INotificareAccessor`, fără un serviciu dedicat.
+3. **[`SponsorService`](services/sponsor.service.ts)** și **[`NotificareService`](services/notificare.service.ts)**:
+   - Unifică arhitectura astfel încât și rutele `/sponsori` și `/notificari` să beneficieze de validare strictă (`NumeSponsor`, `SumaOferita >= 0` inclusiv `0` sau `null`), caching și tratare unitară `NotFoundError`.
 
 ---
 
 ### 2.2 Librării suplimentare utilizate
 
-Conform [`package.json`](package.json) și șabloanelor din `views/`, aplicația utilizează următoarele biblioteci suplimentare:
-
-#### Dependențe Backend (npm `dependencies`)
-| Pachet | Versiune (`package.json`) | Rol în aplicație |
+#### Dependențe Backend (`package.json`)
+| Pachet | Versiune | Rol în aplicație |
 | :--- | :--- | :--- |
-| `express` | `^5.3.0` | Framework HTTP pentru rutare MVC și API, parsare body (`express.urlencoded`, `express.json`) și middleware DI scope. |
-| `ejs` | `^7.0.2` | Motor de templating server-side pentru randarea dinamică a paginilor HTML (`views/*.ejs`). |
-| `@prisma/client` | `^5.22.0` | Client ORM generat pe baza `prisma/schema.prisma` pentru interogarea bazei de date PostgreSQL. |
-| `awilix` | `^14.0.0` | Container IoC (Dependency Injection) care gestionează instanțierea și durata de viață a serviciilor, accessorilor și controllerelor. |
-| `winston` | `^3.19.0` | Librărie de logging structurat cu niveluri personalizate (`fatal`, `error`, `warn`, `info`, `debug`, `trace`) și transporturi multiple (consolă + fișier). |
-| `winston-daily-rotate-file` | `^5.0.0` | Transport Winston pentru arhivarea/rotația zilnică automată a logurilor (`logs/log.YYYYMMDD.txt`, retenție `14d`). |
+| `express` | `^5.3.0` | Framework HTTP MVC/API cu propagare nativă a erorilor asincrone. |
+| `ejs` | `^7.0.2` | Motor de templating server-side cu auto-escaping (`<%= ... %>`) și suport partials. |
+| `@prisma/client` | `^5.22.0` | Client ORM tipizat pentru PostgreSQL. |
+| `awilix` | `^14.0.0` | Container IoC (Dependency Injection) cu suport `SINGLETON`, `SCOPED`, `TRANSIENT`. |
+| `winston` | `^3.19.0` | Logging structurat pe niveluri (`fatal`, `error`, `warn`, `info`, `debug`, `trace`). |
+| `winston-daily-rotate-file` | `^5.0.0` | Arhivare/rotație zilnică a fișierelor de log (`logs/log.YYYYMMDD.txt`, retenție `14d`). |
 
-#### Unelte de Dezvoltare (npm `devDependencies`)
-| Pachet | Versiune (`package.json`) | Rol în aplicație |
+#### Unelte de Dezvoltare (`devDependencies`)
+| Pachet | Versiune | Rol |
 | :--- | :--- | :--- |
-| `prisma` | `^5.22.0` | CLI Prisma pentru generarea clientului ORM, crearea și aplicarea migrărilor SQL. |
-| `tsx` | `^4.23.15` | Executor TypeScript rapid (bazat pe esbuild) folosit pentru rularea directă `npx tsx app.ts`. |
-| `ts-node` | `^10.9.2` | Alternativă pentru rularea scripturilor TypeScript. |
-| `typescript` | `^7.0.2` | Compilatorul și verificatorul de tipuri TypeScript. |
-| `@types/express`, `@types/node` | `^5.0.6`, `^26.6.5` | Definiții de tip TypeScript pentru API-urile Express și Node.js. |
+| `prisma` | `^5.22.0` | CLI pentru generarea clientului și gestionarea migrărilor SQL. |
+| `typescript` | `^7.0.2` | Verificare statică strictă și compilare în `./dist`. |
+| `tsx` / `ts-node` | `^4.23.15` / `^10.9.2` | Execuție directă TypeScript și rulare teste (`tsx --test`). |
+| `@types/express`, `@types/node` | `^5.0.6`, `^26.6.5` | Definiții de tip TypeScript. |
 
 #### Librării Frontend (CDN)
-- **Bootstrap `5.3.3`** (CSS & JS Bundle): sistem de grid, tabele, carduri, modale și formulare responsive.
-- **Bootstrap Icons `1.11.3`**: iconografie folosită în barele de navigare, butoane și tabele.
-- **Google Fonts (`Inter`)**: font principal pentru interfața web.
+- **Bootstrap `5.3.3`** (CSS & JS Bundle), **Bootstrap Icons `1.11.3`**, **Google Fonts (`Inter`)**.
 
 ---
 
 ### 2.3 Secțiuni de cod sau abordări deosebite
 
-1. **Container IoC cu per-request Scope și Lifetime comutabil (`infrastructure/container.configurer.ts` & `app.ts`):**
-   Durata de viață a serviciilor poate fi comutată dintr-o singură constantă (`CURRENT_LIFETIME`), iar fiecare cerere HTTP își creează propriul scope Awilix astfel încât serviciile `SCOPED` și controllerele să fie izolate per request, în timp ce `PrismaClient`, `MemoryCacheService` și `Accessor`-ii rămân `SINGLETON`:
+1. **Container DI configurabil + Per-Request Scope ([`infrastructure/container.configurer.ts`](infrastructure/container.configurer.ts)):**
    ```typescript
-   // infrastructure/container.configurer.ts
-   export const CURRENT_LIFETIME = Lifetime.SCOPED;
-
-   container.register({
-     prisma: asValue(new PrismaClient()),
-     cacheTime: asValue(60),
-     cacheManager: asClass(MemoryCacheService).singleton()
-   });
-   container.register({
-     turneuService: asClass(TurneuService).setLifetime(serviceLifetime),
-     inscriereService: asClass(InscriereService).setLifetime(serviceLifetime)
-   });
+   export const CURRENT_LIFETIME: LifetimeType = Lifetime.SCOPED;
    ```
-   ```typescript
-   // app.ts
-   app.use((req, res, next) => {
-       (req as any).scope = container.createScope();
-       next();
-   });
-   ```
+   Permite comutarea duratei de viață a tuturor serviciilor între `SINGLETON`, `SCOPED` și `TRANSIENT`, izolând instanțele per cerere HTTP prin `container.createScope()` în `app.ts` și asigurând curățarea conexiunii `prisma.$disconnect()` la oprire (`ContainerConfigurer.dispose()`).
 
-2. **Information Hiding prin DTO la nivel de Service (`turneu.dto.ts`):**
-   `TurneuApiDto` reformatează datele și elimină câmpurile interne de infrastructură/securitate (`IsDeleted`, `JocId`) înainte ca răspunsul să ajungă la controller.
+2. **Controllere subțiri cu middleware global de erori și validare `:id` ([`infrastructure/http.middleware.ts`](infrastructure/http.middleware.ts)):**
+   Validarea parametrului `:id` (`app.param('id', validateIdParam)`) și gestionarea excepțiilor (`globalErrorHandler`) sunt centralizate, eliminând duplicarea din controllere.
 
-3. **MemoryCache cu store static partajat, TTL absolut și invalidare pe pattern (`infrastructure/memory-cache.service.ts`):**
-   Stochează valorile serializate JSON (evitând modificarea accidentală prin referință a obiectelor din cache), verifică expirarea la citire (`Date.now() > entry.absoluteExpiration`) și oferă metoda `removeByPattern(prefix)` pentru a invalida simultan toate listele dependente (`turnee_*` și `inscrieri_*`) la orice modificare.
+3. **Protecție CSRF stateless (Double-Submit Cookie) & DOM XSS-safe (`api-dashboard.ejs`):**
+   Formularele MVC includ automat tokenul `_csrf`, iar dashboard-ul API construiește nodurile DOM exclusiv cu `document.createElement` și `.textContent`, eliminând orice risc de injectare HTML.
 
-4. **Logger inspirat din NLog (`LogManager.getCurrentClassLogger`) peste Winston (`infrastructure/logger.service.ts`):**
-   Oferă o API familiară orientată pe clasă (`LogManager.getCurrentClassLogger('TurneuService')`), scriind simultan în consolă (de la `debug` în sus), în fișierul curent `logs/log.txt` și în arhive zilnice `logs/log.YYYYMMDD.txt` (de la `trace` în sus).
+4. **Tranzacții Prisma + Cache cu capacitate limitată:**
+   Crearea turneului și generarea notificării se execută atomic în `prisma.$transaction`, iar `MemoryCacheService` verifică expirarea absolută, protejează împotriva JSON corupt și limitează dimensiunea maximă a cache-ului (`maxEntries`).
 
-5. **Dashboard API interactiv fără reload (`views/api-dashboard.ejs`):**
-   Implementează un client JavaScript complet cu `fetch()` (listare `GET`, căutare `GET /:id`, creare în modal `POST`, editare inline și în modal `PUT`), spinner de încărcare și notificări de tip toast.
+5. **Logger cu colorizare ANSI corectă și protecție la log injection ([`infrastructure/logger.service.ts`](infrastructure/logger.service.ts)):**
+   Aplică colorizarea pe eticheta de nivel formatată (`paddedLevel`) fără a corupe secvențele de reset ANSI și elimină caracterele newline din mesajele logate.
 
 ---
 
@@ -210,100 +185,78 @@ Conform [`package.json`](package.json) și șabloanelor din `views/`, aplicația
 
 #### A. Instalare și configurare pentru programator (mediu de dezvoltare)
 
-1. **Prerequisite pe stația de lucru:**
-   - **Node.js** (v20 LTS sau mai nou) și **npm**
-   - **PostgreSQL** (v15+) pornit pe portul `5432`
+1. **Prerequisite:**
+   - **Node.js** (v20 LTS sau mai nou — verificat pe `v24.22.1`) și **npm**
+   - **PostgreSQL** (v15+) activ pe portul `5432`
    - **Git**
 
-2. **Clonarea proiectului și instalarea dependențelor:**
+2. **Clonare și instalare dependențe:**
    ```powershell
    git clone https://github.com/GeorgianaCioltan/PPAW_proiect.git
    cd PPAW_proiect
    npm install
    ```
 
-3. **Configurarea conexiunii la baza de date:**
-   - Creează/verifică fișierul `.env` din rădăcina proiectului cu string-ul de conectare PostgreSQL:
-     ```env
-     DATABASE_URL="postgresql://postgres:<parola>@localhost:5432/lab4_codefirst?schema=public"
-     ```
-   - *(Observație tehnică din starea curentă a codului: în `prisma/schema.prisma`, proprietatea `url` este momentan hardcodată; dacă folosești alt user/parolă/port, actualizează `url` sau înlocuiește-l cu `env("DATABASE_URL")`.)*
+3. **Configurare variabile de mediu:**
+   Copiază [`.env.example`](.env.example) în `.env` și completează parola bazei de date:
+   ```env
+   DATABASE_URL="postgresql://postgres:<parola>@localhost:5432/lab4_codefirst?schema=public"
+   PORT=3000
+   ```
 
-4. **Crearea bazei de date, aplicarea migrărilor și popularea cu date inițiale:**
+4. **Migrare bază de date, generare client Prisma și seed:**
    ```powershell
    npx prisma generate
    npx prisma migrate deploy
    node prisma/seed.js
    ```
-   *(Opțional, în dezvoltare, pentru migrări noi: `npx prisma migrate dev`.)*
 
-5. **Pornirea aplicației în modul de dezvoltare:**
+5. **Verificare și pornire în dezvoltare:**
    ```powershell
-   npx tsx app.ts
+   npm run typecheck
+   npm test
+   npm run dev
    ```
-   Serverul va porni la adresa `http://localhost:3000`.
+   *(Sau direct: `.\node_modules\.bin\tsx.cmd app.ts`.)* Serverul ascultă la `http://localhost:3000`.
 
 ---
 
 #### B. Instalare și configurare la beneficiar (mediu de producție pe Windows Server / IIS)
 
-Conform ghidului de publicare din [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md), configurarea pe serverul beneficiarului urmărește expunerea aplicației prin **Microsoft IIS** și **iisnode** (pentru site-ul MVC `proiect-MVC-demo.com` și site-ul WebAPI `proiect-api-demo.com`), fără a lăsa un terminal de dezvoltare deschis:
+Conform [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md), aplicația este livrată compilată în JavaScript (`dist/`) și găzduită pe **Microsoft IIS** cu **iisnode** (pentru `proiect-MVC-demo.com` și `proiect-api-demo.com`):
 
-1. **Instalare componente server:**
-   - **PostgreSQL** (15+) cu baza de date `lab4_codefirst` creată și migrările aplicate (`npx prisma migrate deploy`).
+1. **Instalare componente pe serverul beneficiarului:**
+   - **PostgreSQL** (15+) cu baza de date creată și migrările aplicate (`npx prisma migrate deploy`).
    - **Node.js** (v20 LTS+).
-   - **IIS (Internet Information Services)** activat din *Windows Features* (incluzând *Web Management Tools* și *Application Development Features*).
-   - **iisnode** (modulul IIS pentru procese Node.js) și **URL Rewrite Module 2.1** (sau alternativa **HttpPlatformHandler**).
+   - **IIS** activat din *Windows Features* + **iisnode** + **URL Rewrite Module 2.1** (sau **HttpPlatformHandler**).
 
-2. **Pregătirea artefactelor de producție (compilare):**
-   - Copiază codul sursă sau construiește pachetul compilat JavaScript în folderul `dist/`:
-     > **Notă din auditul codului:** În starea curentă, înainte de compilarea cu `npx tsc --outDir ./dist`, trebuie corectată opțiunea eliminată `"moduleResolution": "node10"` din `tsconfig.json` și tipul `LifetimeType` în `infrastructure/container.configurer.ts`, iar `app.ts` trebuie să citească `process.env.PORT || 3000` (în prezent este hardcodat `3000`).
-   - Instalează dependențele de producție (`npm install --omit=dev`), rulează `npx prisma generate`, și copiază alături de `dist/`: `views/`, `prisma/`, `node_modules/`, `package.json` și `.env`.
+2. **Compilare și pregătire pachet producție:**
+   ```powershell
+   npm install
+   npx prisma generate
+   npm run build
+   ```
+   Copiază pe server: `dist/`, `views/`, `prisma/`, `node_modules/`, `package.json` și fișierul `.env` configurat pentru baza de date de producție (pornire directă cu `node dist/app.js` prin `iisnode`, `app.ts` citind automat `process.env.PORT` și rezolvând corect calea `views/`).
 
-3. **Configurare IIS (`web.config`, Site-uri și Application Pools):**
-   - Creează fișierul `web.config` cu handler-ul `iisnode` către `dist/app.js` și reguli `URL Rewrite` care redirecționează cererile către procesul Node.js.
-   - Creează câte un **Application Pool** dedicat cu `.NET CLR Version = No Managed Code` (Node.js nu necesită CLR) și `StartMode = AlwaysRunning` (opțional, pentru a evita oprirea la inactivitate).
-   - Creează site-urile în IIS Manager legate la directoarele aplicației și setează hostnames / binding-urile pe portul `80` (sau `443` cu certificat SSL în producție reală; pentru testare locală la beneficiar, maparea `127.0.0.1 proiect-MVC-demo.com` și `127.0.0.1 proiect-api-demo.com` se face în `C:\Windows\System32\drivers\etc\hosts`).
-
-4. **Securitate și permisiuni la beneficiar:**
-   - Configurează variabilele de mediu sensibile (`DATABASE_URL`, `PORT`) în `.env` protejat sau direct în setările IIS Application Pool.
-   - Acordă permisiuni NTFS **Read & Execute** pe directorul aplicației și **Modify/Write** pe directoarele `logs/` și `iisnode/` pentru identitatea Application Pool-ului (`IIS AppPool\<NumePool>`).
-   - Verifică pornirea site-urilor prin accesarea `http://proiect-MVC-demo.com/turnee` și `http://proiect-api-demo.com/api/turnee`.
+3. **Configurare IIS:**
+   - Creează `web.config` care direcționează cererile către `dist/app.js` prin modulul `iisnode`.
+   - Creează Application Pool-uri cu `.NET CLR Version = No Managed Code`.
+   - Configurează site-urile, variabilele de mediu (`DATABASE_URL`, `PORT`), binding-urile DNS (sau `C:\Windows\System32\drivers\etc\hosts` pentru demo local) și permisiunile NTFS (`Read & Execute` pe folderul aplicației + `Modify` pe `logs/` și `iisnode/`) pentru `IIS AppPool\<NumePool>`.
 
 ---
 
 ### 3.2 Mod de utilizare
 
-După pornirea serverului (`http://localhost:3000` în dezvoltare sau pe hostname-ul configurat în IIS), utilizatorul are acces la următoarele module:
+După pornire (`http://localhost:3000` sau domeniul configurat în IIS):
 
-1. **Gestionare Turnee (MVC):**
-   - Accesează `/` sau `/turnee` pentru lista turneelor active.
-   - Apasă **Adaugă Turneu Nou** (`/turnee/create`) pentru a crea un turneu (`NumeTurneu`, `TaxaStandardInscriere`, `Status`). La salvare, sistemul generează automat o notificare în panoul `/notificari`.
-   - Folosește butoanele **Edit** (`/turnee/edit/:id`), **Details** (`/turnee/details/:id`) și **Delete** (`/turnee/delete/:id` — marchează `IsDeleted = true` cu pagină de confirmare, păstrând istoricul în DB).
-
-2. **Administrare Subscripții / Înscrieri (MVC Complex):**
-   - Accesează `/inscrieri` pentru a vedea lista utilizatorilor înscriși la turnee, taxa finală și statusul plății.
-   - Accesează `/inscrieri/create` pentru a înscrie un utilizator existent într-un turneu selectat din dropdown.
-
-3. **Gestionare Sponsori (MVC + Soft Delete):**
-   - Accesează `/sponsori` pentru lista sponsorilor activi și sumele oferite.
-   - Adaugă un sponsor nou prin `/sponsori/create` sau dezactivează-l logic prin `/sponsori/delete/:id` (istoricul financiar rămâne salvat în DB).
-
-4. **Panou Notificări (MVC + Hard Delete):**
-   - Accesează `/notificari` pentru a vizualiza notificările generate automat la crearea turneelor.
-   - Apasă **Șterge** (`POST /notificari/delete/:id`) pentru eliminarea fizică a notificării din baza de date.
-
-5. **API Dashboard & Endpoint-uri REST:**
-   - Accesează `/api-dashboard` pentru a testa vizual operațiile REST (`GET`, `GET /:id`, `POST`, `PUT`) prin `fetch()`, cu actualizare live a tabelului și notificări toast.
-   - Endpoint-urile REST pot fi apelate și din Postman / `curl`:
-     - `GET /api/turnee` — listă DTO turnee active
-     - `GET /api/turnee/:id` — detalii DTO turneu
-     - `POST /api/turnee` — creare turneu (JSON body: `NumeTurneu`, `TaxaStandardInscriere`, `Status`, opțional `JocId`)
-     - `PUT /api/turnee/:id` — actualizare turneu
-     - `DELETE /api/turnee/:id` — ștergere logică (`IsDeleted = true`)
-
-6. **Monitorizare și Diagnosticare (Loguri):**
-   - Evenimentele de sistem, hit-urile/miss-urile de cache (`CACHE HIT` / `CACHE MISS`), invalidările și erorile sunt afișate în consolă și salvate automat în `logs/log.txt` și `logs/log.YYYYMMDD.txt`.
+1. **Turnee (`/turnee`):** listare turnee active cu status și vizibilitate (`Public` / `Privat`), adăugare (`/turnee/create` — generează automat o notificare), editare (`/turnee/edit/:id`), detalii (`/turnee/details/:id`) și ștergere logică cu confirmare (`/turnee/delete/:id`).
+2. **Subscripții / Înscrieri (`/inscrieri`):** afișare înscrieri și creare înscriere nouă (`/inscrieri/create`) selectând utilizatorul și un turneu activ (taxa oficială este afișată live și validată pe server).
+3. **Sponsori (`/sponsori`):** listare sponsori activi, adăugare (`/sponsori/create`) și dezactivare logică (`/sponsori/delete/:id`).
+4. **Notificări (`/notificari`):** vizualizare notificări generate la crearea turneelor și ștergere fizică definitivă (`POST /notificari/delete/:id`).
+5. **API Dashboard (`/api-dashboard`) & REST API (`/api/turnee`):**
+   - `GET /api/turnee` și `GET /api/turnee/:id` — returnează DTO-uri `TurneuApiDto` fără câmpuri interne.
+   - `POST /api/turnee`, `PUT /api/turnee/:id`, `DELETE /api/turnee/:id` — creare, actualizare (blocată pe turnee șterse) și soft delete.
+6. **Loguri:** monitorizare în consolă și în `logs/log.txt` / `logs/log.YYYYMMDD.txt`.
 
 ---
 
@@ -311,8 +264,8 @@ După pornirea serverului (`http://localhost:3000` în dezvoltare sau pe hostnam
 
 1. Code Maze — *10 Things You Should Avoid in Your ASP.NET Core Controllers*: https://code-maze.com/ten-things-avoid-aspnetcore-controllers/
 2. Express.js Documentation (v5): https://expressjs.com/
-3. Prisma ORM Documentation (Schema, Migrations, Client): https://www.prisma.io/docs
+3. Prisma ORM Documentation: https://www.prisma.io/docs
 4. Awilix — Dependency Injection for JavaScript/Node.js: https://github.com/jeffijoe/awilix
 5. Winston & Winston Daily Rotate File: https://github.com/winstonjs/winston
 6. EJS — Embedded JavaScript templating: https://ejs.co/
-7. Ghid intern de deployment IIS din proiect: [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md)
+7. Ghid intern de deployment IIS: [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md)

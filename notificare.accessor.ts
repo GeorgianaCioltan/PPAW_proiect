@@ -1,43 +1,54 @@
-import { PrismaClient } from '@prisma/client';
+import { Notificare, Prisma, PrismaClient } from '@prisma/client';
 import { INotificareAccessor } from './interfaces/notificare.accessor.interface';
 
 interface NotificareAccessorDependencies {
-    prisma?: PrismaClient;
+  prisma?: PrismaClient;
 }
 
 export class NotificareAccessor implements INotificareAccessor {
-    private prisma: PrismaClient;
+  private prisma: PrismaClient;
 
-    constructor(depsOrPrisma?: NotificareAccessorDependencies | PrismaClient) {
-        this.prisma = (depsOrPrisma as any)?.prisma ?? (depsOrPrisma instanceof PrismaClient ? depsOrPrisma : new PrismaClient());
-    }
+  constructor(depsOrPrisma?: NotificareAccessorDependencies | PrismaClient) {
+    this.prisma =
+      (depsOrPrisma as NotificareAccessorDependencies | undefined)?.prisma ??
+      (depsOrPrisma instanceof PrismaClient ? depsOrPrisma : new PrismaClient());
+  }
 
-    // Aduce toate notificările ordonate descrescător după dată
-    async getAll() {
-        return await this.prisma.notificare.findMany({
-            orderBy: { Id: 'desc' }
-        });
-    }
+  async getAll(): Promise<Notificare[]> {
+    return await this.prisma.notificare.findMany({
+      orderBy: { Id: 'desc' }
+    });
+  }
 
-    // Număr notificări active
-    async count() {
-        return await this.prisma.notificare.count();
-    }
+  async getById(id: number): Promise<Notificare | null> {
+    return await this.prisma.notificare.findUnique({
+      where: { Id: id }
+    });
+  }
 
-    // Salvează o notificare nouă (apelat când se adaugă un turneu)
-    async addNotificare(titlu: string, mesaj: string) {
-        return await this.prisma.notificare.create({
-            data: {
-                Titlu: titlu,
-                Mesaj: mesaj
-            }
-        });
-    }
+  async count(): Promise<number> {
+    return await this.prisma.notificare.count();
+  }
 
-    // Exercițiul 1: HARD DELETE - Ștergere fizică a notificării din baza de date
-    async hardDelete(id: number) {
-        return await this.prisma.notificare.delete({
-            where: { Id: id }
-        });
+  async addNotificare(titlu: string, mesaj: string): Promise<Notificare> {
+    return await this.prisma.notificare.create({
+      data: {
+        Titlu: titlu,
+        Mesaj: mesaj
+      }
+    });
+  }
+
+  async hardDelete(id: number): Promise<Notificare | null> {
+    try {
+      return await this.prisma.notificare.delete({
+        where: { Id: id }
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        return null;
+      }
+      throw error;
     }
+  }
 }

@@ -1,7 +1,30 @@
+import { Turneu } from '@prisma/client';
+
+export interface TurneuCreateInput {
+  NumeTurneu: string;
+  TaxaStandardInscriere: number;
+  Status: string;
+  EstePublic: boolean;
+  JocId: number;
+}
+
+export interface TurneuUpdateInput {
+  NumeTurneu: string;
+  TaxaStandardInscriere: number;
+  Status: string;
+  EstePublic?: boolean;
+}
+
 export interface ITurneuAccessor {
-  getAll(): Promise<any[]>;
-  getById(id: number): Promise<any | null>;
-  addEntity(data: any): Promise<any>;
-  updateEntity(id: number, data: any): Promise<any>;
-  softDelete(id: number): Promise<any>;
+  getAll(): Promise<Turneu[]>;
+  getById(id: number): Promise<Turneu | null>;
+  findDefaultJocId(): Promise<number | null>;
+  jocExists(jocId: number): Promise<boolean>;
+  addEntity(data: TurneuCreateInput): Promise<Turneu>;
+  createWithNotification(
+    data: TurneuCreateInput,
+    notification: { Titlu: string; Mesaj: string }
+  ): Promise<Turneu>;
+  updateEntity(id: number, data: TurneuUpdateInput): Promise<Turneu | null>;
+  softDelete(id: number): Promise<Turneu | null>;
 }

@@ -1,8 +1,15 @@
+import { Sponsor } from '@prisma/client';
+
+export interface SponsorCreateInput {
+  NumeSponsor: string;
+  SumaOferita: number | null;
+}
+
 export interface ISponsorAccessor {
-  getAll(): Promise<any[]>;
-  getById(id: number): Promise<any | null>;
-  getDeleted(): Promise<any[]>;
-  addEntity(data: any): Promise<any>;
-  softDelete(id: number): Promise<any>;
-  hardDelete(id: number): Promise<any>;
+  getAll(): Promise<Sponsor[]>;
+  getById(id: number): Promise<Sponsor | null>;
+  getDeleted(): Promise<Sponsor[]>;
+  addEntity(data: SponsorCreateInput): Promise<Sponsor>;
+  softDelete(id: number): Promise<Sponsor | null>;
+  hardDelete(id: number): Promise<Sponsor | null>;
 }

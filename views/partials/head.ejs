@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= pageTitle %> - Tournament Manager</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --brand-blue: #2e3192;
+            --brand-blue-dark: #1b1c54;
+            --brand-cyan: #00aeef;
+            --brand-magenta: #ec008c;
+            --brand-green: #7ac143;
+            --brand-orange: #f47b20;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar-custom {
+            background: linear-gradient(135deg, #1b1c54 0%, #2e3192 100%);
+            position: relative;
+        }
+        .navbar-custom::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #00aeef 0%, #ec008c 50%, #f47b20 100%);
+        }
+        .navbar-brand {
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #ffffff !important;
+        }
+        .brand-pill {
+            background: linear-gradient(135deg, #00aeef, #ec008c);
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            margin-right: 0.6rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .navbar-custom .nav-link {
+            color: rgba(255, 255, 255, 0.85) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem !important;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease;
+        }
+        .navbar-custom .nav-link:hover {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .navbar-custom .nav-link.active {
+            color: #ffffff !important;
+            background: rgba(0, 174, 239, 0.25);
+            border: 1px solid rgba(0, 174, 239, 0.4);
+            font-weight: 600;
+        }
+        .card-modern {
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+            overflow: hidden;
+        }
+        .card-header-modern {
+            background: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 1.5rem 2rem;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+        .form-control, .form-select {
+            border-radius: 0.6rem;
+            border: 1.5px solid #e2e8f0;
+            padding: 0.7rem 1rem;
+            font-size: 0.95rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #00aeef;
+            box-shadow: 0 0 0 4px rgba(0, 174, 239, 0.15);
+        }
+        .form-check-input:checked {
+            background-color: #00aeef;
+            border-color: #00aeef;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #2e3192 0%, #00aeef 100%);
+            border: none;
+            font-weight: 600;
+            padding: 0.6rem 1.3rem;
+            border-radius: 0.6rem;
+            box-shadow: 0 4px 12px rgba(0, 174, 239, 0.25);
+            transition: all 0.2s ease;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1b1c54 0%, #0098d3 100%);
+            box-shadow: 0 6px 16px rgba(0, 174, 239, 0.35);
+            transform: translateY(-1px);
+        }
+        .btn-magenta {
+            background: linear-gradient(135deg, #ec008c 0%, #f47b20 100%);
+            border: none;
+            color: #ffffff;
+            font-weight: 600;
+            padding: 0.6rem 1.3rem;
+            border-radius: 0.6rem;
+            box-shadow: 0 4px 12px rgba(236, 0, 140, 0.25);
+            transition: all 0.2s ease;
+        }
+        .btn-magenta:hover {
+            background: linear-gradient(135deg, #d1007b 0%, #de6916 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(236, 0, 140, 0.35);
+            transform: translateY(-1px);
+        }
+        .btn-success-custom {
+            background: linear-gradient(135deg, #3d7a00 0%, #7ac143 100%);
+            border: none;
+            font-weight: 600;
+            border-radius: 0.6rem;
+            box-shadow: 0 4px 12px rgba(122, 193, 67, 0.25);
+            color: #ffffff;
+            transition: all 0.2s ease;
+        }
+        .btn-success-custom:hover { opacity: 0.92; transform: translateY(-1px); color: #ffffff; }
+        .btn-warning-custom {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            border: none;
+            color: #ffffff;
+            font-weight: 600;
+            padding: 0.65rem 1.75rem;
+            border-radius: 0.6rem;
+            transition: all 0.2s ease;
+        }
+        .btn-warning-custom:hover {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+            transform: translateY(-1px);
+            color: #ffffff;
+        }
+        .btn-outline-custom {
+            border: 1.5px solid #2e3192;
+            color: #2e3192;
+            font-weight: 600;
+            border-radius: 0.6rem;
+            transition: all 0.2s ease;
+        }
+        .btn-outline-custom:hover { background: #2e3192; color: #ffffff; }
+        .btn-outline-primary { border-color: #2e3192; color: #2e3192; font-weight: 600; border-radius: 0.5rem; }
+        .btn-outline-primary:hover { background-color: #2e3192; border-color: #2e3192; color: #ffffff; }
+        .btn-outline-info { border-color: #00aeef; color: #0077a8; font-weight: 600; border-radius: 0.5rem; }
+        .btn-outline-info:hover { background-color: #00aeef; border-color: #00aeef; color: #ffffff; }
+        .table th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 1rem 1.25rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .table td {
+            padding: 1.05rem 1.25rem;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .table-hover tbody tr:hover { background-color: rgba(0, 174, 239, 0.04); }
+        .detail-item {
+            padding: 1rem 1.25rem;
+            border-radius: 0.75rem;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1rem;
+        }
+        .avatar-circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+        .stat-badge {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.35rem 0.9rem; border-radius: 2rem; font-weight: 600; font-size: 0.8rem;
+        }
+        .stat-get { background: rgba(0,174,239,0.1); color: #0077a8; border: 1px solid rgba(0,174,239,0.3); }
+        .stat-post { background: rgba(122,193,67,0.1); color: #3d7a00; border: 1px solid rgba(122,193,67,0.3); }
+        .stat-put { background: rgba(244,123,32,0.1); color: #9b4b00; border: 1px solid rgba(244,123,32,0.3); }
+        #toast-container { position: fixed; top: 1.2rem; right: 1.2rem; z-index: 1090; min-width: 300px; }
+        .toast-custom { border-radius: 0.75rem; border: none; box-shadow: 0 8px 25px rgba(0,0,0,0.12); font-size: 0.88rem; }
+        .spinner-overlay {
+            position: absolute; inset: 0;
+            background: rgba(248,250,252,0.7); border-radius: 1rem;
+            display: flex; align-items: center; justify-content: center; z-index: 10;
+        }
+        .empty-state { padding: 3rem 1rem; text-align: center; color: #94a3b8; }
+        .empty-state i { font-size: 2.5rem; margin-bottom: 0.75rem; display: block; }
+        .status-badge-Programat { background: rgba(0,174,239,0.1); color: #005f80; border: 1px solid rgba(0,174,239,0.3); }
+        .status-badge-InDesfasurare { background: rgba(122,193,67,0.1); color: #3d7a00; border: 1px solid rgba(122,193,67,0.3); }
+        .status-badge-Finalizat { background: rgba(100,116,139,0.1); color: #475569; border: 1px solid rgba(100,116,139,0.3); }
+        footer {
+            margin-top: auto;
+            border-top: 1px solid #e2e8f0;
+            background: #ffffff;
+            padding: 1.5rem 0;
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>

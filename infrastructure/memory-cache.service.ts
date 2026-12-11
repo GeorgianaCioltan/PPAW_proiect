@@ -6,47 +6,73 @@ interface CacheEntry {
   absoluteExpiration: number;
 }
 
+export interface MemoryCacheOptions {
+  cacheTime?: number;
+  maxEntries?: number;
+  isolated?: boolean;
+}
+
 /**
- * Implementare MemoryCache (Laborator 11 - Etapa 1)
- * Adaptare a clasei MemoryCacheService (C# System.Runtime.Caching.MemoryCache)
- * pentru Node.js / TypeScript:
- * - stochează obiectele serializate JSON (echivalent BinaryFormatter/MemoryStream)
- * - suportă expirare absolută în minute (implicit 60 minute)
- * - folosește un store static partajat (echivalent MemoryCache.Default)
+ * Implementare MemoryCache (Laborator 11)
+ * - stochează obiectele serializate JSON cu expirare absolută în minute (implicit 60 min)
+ * - aplică limită maximă de intrări și curățare a cheilor expirate
+ * - folosește implicit store-ul static partajat, sau un store izolat pentru teste unitare
  */
 export class MemoryCacheService implements ICache {
   private readonly _cacheTime: number;
+  private readonly _maxEntries: number;
+  private readonly store: Map<string, CacheEntry>;
   private readonly logger = LogManager.getCurrentClassLogger('MemoryCacheService');
 
-  // Echivalentul lui MemoryCache.Default (o colecție partajată în memorie Key -> CacheEntry)
   private static readonly sharedCache = new Map<string, CacheEntry>();
 
-  /**
-   * @param depsOrCacheTime Durata de viață implicită în minute (implicit 60) sau obiect DI cradle
-   */
-  constructor(depsOrCacheTime?: { cacheTime?: number } | number) {
+  constructor(depsOrOptions?: MemoryCacheOptions | number) {
     let resolvedTime = 60;
-    if (typeof depsOrCacheTime === 'number' && !Number.isNaN(depsOrCacheTime)) {
-      resolvedTime = depsOrCacheTime;
-    } else if (depsOrCacheTime && typeof depsOrCacheTime === 'object') {
+    let resolvedMax = 1000;
+    let isolated = false;
+
+    if (typeof depsOrOptions === 'number' && Number.isFinite(depsOrOptions) && depsOrOptions > 0) {
+      resolvedTime = depsOrOptions;
+    } else if (depsOrOptions && typeof depsOrOptions === 'object') {
       try {
-        if (typeof depsOrCacheTime.cacheTime === 'number' && !Number.isNaN(depsOrCacheTime.cacheTime)) {
-          resolvedTime = depsOrCacheTime.cacheTime;
+        if (
+          typeof depsOrOptions.cacheTime === 'number' &&
+          Number.isFinite(depsOrOptions.cacheTime) &&
+          depsOrOptions.cacheTime > 0
+        ) {
+          resolvedTime = depsOrOptions.cacheTime;
         }
+        if (
+          typeof depsOrOptions.maxEntries === 'number' &&
+          Number.isInteger(depsOrOptions.maxEntries) &&
+          depsOrOptions.maxEntries > 0
+        ) {
+          resolvedMax = depsOrOptions.maxEntries;
+        }
+        isolated = Boolean(depsOrOptions.isolated);
       } catch {
-        // Dacă Awilix nu are înregistrat 'cacheTime', păstrăm valoarea implicită (60 min)
+        // Dacă Awilix nu are înregistrat 'cacheTime', păstrăm valorile implicite
       }
     }
+
     this._cacheTime = resolvedTime;
+    this._maxEntries = resolvedMax;
+    this.store = isolated ? new Map<string, CacheEntry>() : MemoryCacheService.sharedCache;
   }
 
   protected get cache(): Map<string, CacheEntry> {
-    return MemoryCacheService.sharedCache;
+    return this.store;
   }
 
-  /**
-   * Preia și deserializează valoarea asociată cheii specificate.
-   */
+  private purgeExpired(): void {
+    const now = Date.now();
+    for (const [key, entry] of this.cache.entries()) {
+      if (now > entry.absoluteExpiration) {
+        this.cache.delete(key);
+      }
+    }
+  }
+
   public get<T>(key: string): T | null {
     if (!this.isSet(key)) {
       return null;
@@ -57,18 +83,36 @@ export class MemoryCacheService implements ICache {
       return null;
     }
 
-    return JSON.parse(entry.serializedData) as T;
+    try {
+      return JSON.parse(entry.serializedData) as T;
+    } catch (error) {
+      this.cache.delete(key);
+      this.logger.warn(`Cache CORRUPT key="${key}" -> eliminat`);
+      return null;
+    }
   }
 
-  /**
-   * Adaugă cheia și obiectul serializat în cache cu politica de expirare absolută.
-   */
   public set(key: string, objectData: unknown, cacheTime?: number): void {
     if (objectData === null || objectData === undefined) {
       return;
     }
 
     const ttlMinutes = cacheTime ?? this._cacheTime;
+    if (!Number.isFinite(ttlMinutes) || ttlMinutes <= 0) {
+      this.cache.delete(key);
+      return;
+    }
+
+    if (this.cache.size >= this._maxEntries && !this.cache.has(key)) {
+      this.purgeExpired();
+      if (this.cache.size >= this._maxEntries) {
+        const oldestKey = this.cache.keys().next().value;
+        if (oldestKey !== undefined) {
+          this.cache.delete(oldestKey);
+        }
+      }
+    }
+
     const absoluteExpiration = Date.now() + ttlMinutes * 60 * 1000;
     const serializedData = JSON.stringify(objectData);
 
@@ -76,9 +120,6 @@ export class MemoryCacheService implements ICache {
     this.logger.trace(`Cache SET key="${key}" (TTL: ${ttlMinutes} min)`);
   }
 
-  /**
-   * Verifică dacă există o valoare validă (neexpirată) pentru cheia dată.
-   */
   public isSet(key: string): boolean {
     const entry = this.cache.get(key);
     if (!entry) {
@@ -94,18 +135,12 @@ export class MemoryCacheService implements ICache {
     return true;
   }
 
-  /**
-   * Elimină valoarea asociată cheii specificate din cache.
-   */
   public remove(key: string): void {
     if (this.cache.delete(key)) {
       this.logger.trace(`Cache REMOVE key="${key}"`);
     }
   }
 
-  /**
-   * Elimină toate intrările din cache ale căror chei încep cu pattern-ul dat.
-   */
   public removeByPattern(pattern: string): void {
     let removedCount = 0;
     for (const key of Array.from(this.cache.keys())) {
@@ -119,9 +154,6 @@ export class MemoryCacheService implements ICache {
     }
   }
 
-  /**
-   * Golește toate datele din cache.
-   */
   public clear(): void {
     const count = this.cache.size;
     this.cache.clear();

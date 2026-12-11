@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = "postgresql://postgres:Student336525@localhost:5432/lab4_codefirst?schema=public"
+  url      = env("DATABASE_URL")
 }
 
 model Discount {
@@ -119,6 +119,7 @@ model Turneu {
   TaxaStandardInscriere Decimal                @db.Decimal(10, 2)
   Status                String?                @default("Programat") @db.VarChar(50)
   Reguli                String?
+  EstePublic            Boolean                @default(true)
   IsDeleted             Boolean                @default(false)
   FeedbackComportament  FeedbackComportament[]
   Inscriere             Inscriere[]

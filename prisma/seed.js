@@ -1,29 +1,48 @@
+const crypto = require('node:crypto');
 const { PrismaClient } = require('@prisma/client');
+
 const prisma = new PrismaClient();
 
+function hashDemoPassword(plain) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(plain, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
 async function main() {
-  // 1. Inserăm un utilizator
-  const user = await prisma.utilizator.create({
-    data: { 
-      Username: 'RuiPaulino', 
-      Email: 'rui@test.ro', 
-      ParolaHash: 'hash123' 
-    },
+  const existingUser = await prisma.utilizator.findFirst({
+    where: { Username: 'RuiPaulino' }
   });
-  
-  // 2. Inserăm un joc
-  const joc = await prisma.joc.create({
-    data: { 
-      Titlu: 'EA Sports FC 25', 
-      Format: '1v1' 
-    },
+  if (!existingUser) {
+    await prisma.utilizator.create({
+      data: {
+        Username: 'RuiPaulino',
+        Email: 'rui@test.ro',
+        ParolaHash: hashDemoPassword(process.env.SEED_DEMO_PASSWORD || 'demo-seed-password')
+      }
+    });
+  }
+
+  const existingJoc = await prisma.joc.findFirst({
+    where: { Titlu: 'EA Sports FC 25' }
   });
-  
-  console.log('Datele au fost inserate cu succes!');
+  if (!existingJoc) {
+    await prisma.joc.create({
+      data: {
+        Titlu: 'EA Sports FC 25',
+        Format: '1v1'
+      }
+    });
+  }
+
+  console.log('Datele de test au fost verificate/inserate cu succes!');
 }
 
 main()
-  .catch(e => console.error(e))
-  .finally(async () => { 
-    await prisma.$disconnect(); 
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
   });
