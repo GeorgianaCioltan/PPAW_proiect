@@ -28,3 +28,17 @@ export async function getOrSetCache<T>(
   }
   return result;
 }
+
+/**
+ * Invalidează cheile de cache asociate turneelor, înscrierilor și notificărilor.
+ */
+export function invalidateTurneuCacheKeys(cacheManager: ICache, id?: number): void {
+  cacheManager.removeByPattern('turnee_');
+  cacheManager.removeByPattern('inscrieri_');
+  cacheManager.removeByPattern('notificari_');
+  if (id !== undefined) {
+    cacheManager.remove(`turneu_viewmodel_${id}`);
+    cacheManager.remove(`turneu_raw_${id}`);
+    cacheManager.remove(`turneu_apidto_${id}`);
+  }
+}

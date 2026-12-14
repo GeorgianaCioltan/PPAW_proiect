@@ -9,14 +9,18 @@ import { loadEnv } from '../infrastructure/env.loader';
 let server: http.Server;
 let baseUrl: string;
 let prisma: PrismaClient;
+let previousRabbitFlag: string | undefined;
 const createdTurneuIds: number[] = [];
 const createdSponsorIds: number[] = [];
+const createdInscriereIds: number[] = [];
 
 describe('Integration HTTP tests (Express + DI + PostgreSQL)', () => {
   before(async () => {
     loadEnv();
+    previousRabbitFlag = process.env.RABBITMQ_ENABLED;
+    process.env.RABBITMQ_ENABLED = 'false';
     prisma = new PrismaClient();
-    const app = createApp();
+    const app = createApp({ eventPubSubMode: 'inprocess' });
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         const addr = server.address();
@@ -29,12 +33,18 @@ describe('Integration HTTP tests (Express + DI + PostgreSQL)', () => {
   });
 
   after(async () => {
+    if (createdInscriereIds.length > 0) {
+      await prisma.inscriere.deleteMany({
+        where: { Id: { in: createdInscriereIds } }
+      });
+    }
     if (createdTurneuIds.length > 0) {
       await prisma.notificare.deleteMany({
         where: {
           OR: [
             { Mesaj: { contains: 'XSS_TEST_' } },
-            { Mesaj: { contains: 'MVC_CSRF_TEST_' } }
+            { Mesaj: { contains: 'MVC_CSRF_TEST_' } },
+            ...createdTurneuIds.map((id) => ({ Mesaj: { contains: `Turneul #${id} a fost modificat.` } }))
           ]
         }
       });
@@ -46,6 +56,11 @@ describe('Integration HTTP tests (Express + DI + PostgreSQL)', () => {
       await prisma.sponsor.deleteMany({
         where: { Id: { in: createdSponsorIds } }
       });
+    }
+    if (previousRabbitFlag === undefined) {
+      delete process.env.RABBITMQ_ENABLED;
+    } else {
+      process.env.RABBITMQ_ENABLED = previousRabbitFlag;
     }
     await prisma.$disconnect();
     await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -191,9 +206,67 @@ describe('Integration HTTP tests (Express + DI + PostgreSQL)', () => {
     const sponsoriHtml = await sponsoriRes.text();
     assert.equal(sponsoriHtml.includes('0.00 RON'), true);
 
-    for (const route of ['/turnee', '/inscrieri', '/inscrieri/create', '/sponsori', '/notificari', '/api-dashboard']) {
+    for (const route of ['/turnee', '/inscrieri', '/inscrieri/create', '/sponsori', '/notificari', '/api-dashboard', '/api/inscrieri']) {
       const res = await fetch(`${baseUrl}${route}`);
       assert.equal(res.status, 200, `Expected 200 for ${route}`);
+    }
+  });
+
+  it('PUT /api/turnee/:id declanșează Pub/Sub (invalidează cache + generează notificare), iar POST /api/inscrieri returnează DTO curat', async () => {
+    const postTurneu = await fetch(`${baseUrl}/api/turnee`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        NumeTurneu: 'PUBSUB_TEST_Cup',
+        TaxaStandardInscriere: 80,
+        Status: 'Programat',
+        EstePublic: true
+      })
+    });
+    assert.equal(postTurneu.status, 201);
+    const createdTurneu = ((await postTurneu.json()) as any).turneu;
+    const turneuId = createdTurneu.id_turneu as number;
+    createdTurneuIds.push(turneuId);
+
+    // Populează cache-ul cu GET
+    const getBefore = await fetch(`${baseUrl}/api/turnee/${turneuId}`);
+    assert.equal(getBefore.status, 200);
+
+    // Actualizare -> declanșează TurneuActualizat -> invalidează cache + creează notificare
+    const putRes = await fetch(`${baseUrl}/api/turnee/${turneuId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        NumeTurneu: 'PUBSUB_TEST_Cup_Updated',
+        TaxaStandardInscriere: 95,
+        Status: 'In Desfasurare'
+      })
+    });
+    assert.equal(putRes.status, 200);
+
+    const getAfter = await fetch(`${baseUrl}/api/turnee/${turneuId}`);
+    const afterJson = (await getAfter.json()) as any;
+    assert.equal(afterJson.nume_complet, 'Turneu: PUBSUB_TEST_Cup_Updated');
+    assert.equal(afterJson.taxa_formatata, '95 RON');
+
+    const updateNotif = await prisma.notificare.findFirst({
+      where: { Mesaj: `Turneul #${turneuId} a fost modificat.` },
+      orderBy: { Id: 'desc' }
+    });
+    assert.ok(updateNotif);
+
+    // Test POST /api/inscrieri cu utilizatorul existent din DB
+    const user = await prisma.utilizator.findFirst({ orderBy: { Id: 'asc' } });
+    if (user) {
+      const postInscriere = await fetch(`${baseUrl}/api/inscrieri`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ TurneuId: turneuId, UtilizatorId: user.Id })
+      });
+      assert.equal(postInscriere.status, 201);
+      const inscJson = (await postInscriere.json()) as any;
+      createdInscriereIds.push(inscJson.inscriere.id_inscriere);
+      assert.equal(inscJson.inscriere.taxa_finala, 95);
     }
   });
 });

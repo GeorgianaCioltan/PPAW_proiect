@@ -3,10 +3,12 @@ import { ITurneuService } from '../interfaces/turneu.service.interface';
 import { ITurneuAccessor } from '../interfaces/turneu.accessor.interface';
 import { INotificareAccessor } from '../interfaces/notificare.accessor.interface';
 import { ICache } from '../interfaces/cache.interface';
+import { IEventPublisher } from '../interfaces/events.interface';
 import { MemoryCacheService } from '../infrastructure/memory-cache.service';
 import { LogManager } from '../infrastructure/logger.service';
-import { getOrSetCache } from '../infrastructure/cache.helper';
+import { getOrSetCache, invalidateTurneuCacheKeys } from '../infrastructure/cache.helper';
 import { NotFoundError, ValidationError } from '../infrastructure/errors';
+import { TurneuActualizat } from '../shared/messages/turneu-actualizat.event';
 import {
   parseBooleanFlag,
   parseNonNegativeNumber,
@@ -21,18 +23,21 @@ interface TurneuServiceDependencies {
   turneuAccessor: ITurneuAccessor;
   notificareAccessor?: INotificareAccessor;
   cacheManager?: ICache;
+  eventPublisher?: IEventPublisher;
 }
 
 export class TurneuService implements ITurneuService {
   private turneuAccessor: ITurneuAccessor;
   private cacheManager: ICache;
+  private eventPublisher?: IEventPublisher;
   private readonly logger = LogManager.getCurrentClassLogger('TurneuService');
   public readonly instanceId: string;
 
   constructor(
     depsOrAccessor: TurneuServiceDependencies | ITurneuAccessor,
     _notificareAccessor?: INotificareAccessor,
-    cacheManager?: ICache
+    cacheManager?: ICache,
+    eventPublisher?: IEventPublisher
   ) {
     this.turneuAccessor =
       (depsOrAccessor as TurneuServiceDependencies)?.turneuAccessor ??
@@ -41,6 +46,8 @@ export class TurneuService implements ITurneuService {
       (depsOrAccessor as TurneuServiceDependencies)?.cacheManager ??
       cacheManager ??
       new MemoryCacheService();
+    this.eventPublisher =
+      (depsOrAccessor as TurneuServiceDependencies)?.eventPublisher ?? eventPublisher;
 
     this.instanceId = Math.random().toString(36).substring(7);
     this.logger.debug(`INSTANȚIERE NOUĂ -> instanceId: "${this.instanceId}"`);
@@ -67,14 +74,7 @@ export class TurneuService implements ITurneuService {
   }
 
   private invalidateTurneuCache(id?: number): void {
-    this.cacheManager.removeByPattern('turnee_');
-    this.cacheManager.removeByPattern('inscrieri_');
-    this.cacheManager.removeByPattern('notificari_');
-    if (id !== undefined) {
-      this.cacheManager.remove(`turneu_viewmodel_${id}`);
-      this.cacheManager.remove(`turneu_raw_${id}`);
-      this.cacheManager.remove(`turneu_apidto_${id}`);
-    }
+    invalidateTurneuCacheKeys(this.cacheManager, id);
     this.logger.info(
       `[${this.instanceId}] Cache invalidat pentru turnee${id !== undefined ? ` (id=${id})` : ''}, înscrieri și notificări`
     );
@@ -167,7 +167,11 @@ export class TurneuService implements ITurneuService {
       throw new NotFoundError('Turneul nu a fost găsit sau este șters.');
     }
 
-    this.invalidateTurneuCache(validId);
+    if (this.eventPublisher) {
+      await this.eventPublisher.publish(new TurneuActualizat(validId));
+    } else {
+      this.invalidateTurneuCache(validId);
+    }
     this.logger.info(`[${this.instanceId}] Turneu actualizat prin ${source} id=${validId}`);
     return updated;
   }

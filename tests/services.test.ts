@@ -11,6 +11,11 @@ import { ITurneuAccessor } from '../interfaces/turneu.accessor.interface';
 import { IInscriereAccessor } from '../interfaces/inscriere.accessor.interface';
 import { ISponsorAccessor } from '../interfaces/sponsor.accessor.interface';
 import { INotificareAccessor } from '../interfaces/notificare.accessor.interface';
+import { IEventPublisher } from '../interfaces/events.interface';
+import { ICommandSender } from '../interfaces/rabbitmq.interface';
+import { TurneuActualizat } from '../shared/messages/turneu-actualizat.event';
+import { TrimiteEmailConfirmareInscriere } from '../shared/messages/trimite-email-confirmare-inscriere.command';
+import { RABBITMQ_QUEUES } from '../shared/rabbitmq/rabbitmq.constants';
 import { TurneuApiDto } from '../turneu.dto';
 
 function makeTurneu(overrides: Partial<Turneu> = {}): Turneu {
@@ -105,6 +110,49 @@ describe('TurneuService', () => {
       NotFoundError
     );
   });
+
+  it('updateFromApi și updateFromMvc publică evenimentul TurneuActualizat după salvarea cu succes', async () => {
+    const publishedEvents: object[] = [];
+    const mockPublisher: IEventPublisher = {
+      publish: async (evt) => {
+        publishedEvents.push(evt);
+      }
+    };
+
+    const mockAccessor: ITurneuAccessor = {
+      getAll: async () => [],
+      getById: async (id) => makeTurneu({ Id: id }),
+      findDefaultJocId: async () => 1,
+      jocExists: async () => true,
+      addEntity: async () => makeTurneu(),
+      createWithNotification: async () => makeTurneu(),
+      updateEntity: async (id, data) =>
+        makeTurneu({
+          Id: id,
+          NumeTurneu: data.NumeTurneu,
+          TaxaStandardInscriere: new Prisma.Decimal(data.TaxaStandardInscriere),
+          Status: data.Status,
+          EstePublic: data.EstePublic ?? true
+        }),
+      softDelete: async () => null
+    };
+
+    const service = new TurneuService({
+      turneuAccessor: mockAccessor,
+      cacheManager: new MemoryCacheService({ isolated: true }),
+      eventPublisher: mockPublisher
+    });
+
+    await service.updateFromApi(14, {
+      NumeTurneu: 'Updated Major',
+      TaxaStandardInscriere: 90,
+      Status: 'In Desfasurare'
+    });
+
+    assert.equal(publishedEvents.length, 1);
+    assert.ok(publishedEvents[0] instanceof TurneuActualizat);
+    assert.equal((publishedEvents[0] as TurneuActualizat).TurneuId, 14);
+  });
 });
 
 describe('InscriereService', () => {
@@ -121,6 +169,13 @@ describe('InscriereService', () => {
       softDelete: async () => null
     };
 
+    const sentCommands: Array<{ queue: string; cmd: object }> = [];
+    const mockCommandSender: ICommandSender = {
+      sendAsync: async (queue, cmd) => {
+        sentCommands.push({ queue, cmd });
+      }
+    };
+
     const mockInscriereAccessor: IInscriereAccessor = {
       getAll: async () => [],
       getCreateOptions: async () => ({
@@ -128,6 +183,8 @@ describe('InscriereService', () => {
         turnee: [{ Id: 5, NumeTurneu: 'Major Cup', TaxaStandardInscriere: new Prisma.Decimal(150) }]
       }),
       utilizatorExists: async (id) => id === 2,
+      getUtilizatorById: async (id) =>
+        id === 2 ? { Id: 2, Username: 'RuiPaulino', Email: 'rui@test.ro' } : null,
       addEntity: async (data) => {
         savedPayload = data;
         return {
@@ -147,7 +204,8 @@ describe('InscriereService', () => {
     const service = new InscriereService({
       inscriereAccessor: mockInscriereAccessor,
       turneuAccessor: mockTurneuAccessor,
-      cacheManager: new MemoryCacheService({ isolated: true })
+      cacheManager: new MemoryCacheService({ isolated: true }),
+      commandSender: mockCommandSender
     });
 
     const vm = await service.getCreateViewModel();
@@ -157,6 +215,14 @@ describe('InscriereService', () => {
     await service.createInscriere({ TurneuId: '5', UtilizatorId: '2', TaxaStandard: '0' } as any);
     assert.equal(savedPayload.TaxaStandard, 150);
     assert.equal(savedPayload.TaxaFinala, 150);
+
+    assert.equal(sentCommands.length, 1);
+    assert.equal(sentCommands[0].queue, RABBITMQ_QUEUES.INSCRIERE_EMAIL);
+    assert.ok(sentCommands[0].cmd instanceof TrimiteEmailConfirmareInscriere);
+    const cmd = sentCommands[0].cmd as TrimiteEmailConfirmareInscriere;
+    assert.equal(cmd.InscriereId, 1);
+    assert.equal(cmd.Email, 'rui@test.ro');
+    assert.equal(cmd.TaxaFinala, 150);
 
     await assert.rejects(
       () => service.createInscriere({ TurneuId: '999', UtilizatorId: '2' }),

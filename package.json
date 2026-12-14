@@ -5,9 +5,13 @@
   "main": "dist/app.js",
   "scripts": {
     "dev": "tsx app.ts",
+    "dev:instance2": "tsx app.ts --port=3001",
+    "worker": "tsx worker/inscriere-worker.ts",
+    "demo:commands": "tsx scripts/send-demo-commands.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "start": "node dist/app.js",
+    "start:worker": "node dist/worker/inscriere-worker.js",
     "test": "tsx --test tests/**/*.test.ts"
   },
   "keywords": [],
@@ -24,6 +28,7 @@
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
+    "amqplib": "^2.4.4",
     "awilix": "^14.0.0",
     "ejs": "^7.0.2",
     "express": "^5.3.0",

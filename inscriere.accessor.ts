@@ -3,7 +3,8 @@ import {
   IInscriereAccessor,
   InscriereCreateInput,
   InscriereCreateOptionsData,
-  InscriereWithRelations
+  InscriereWithRelations,
+  UtilizatorContact
 } from './interfaces/inscriere.accessor.interface';
 
 interface InscriereAccessorDependencies {
@@ -48,6 +49,13 @@ export class InscriereAccessor implements IInscriereAccessor {
       select: { Id: true }
     });
     return user !== null;
+  }
+
+  async getUtilizatorById(utilizatorId: number): Promise<UtilizatorContact | null> {
+    return await this.prisma.utilizator.findUnique({
+      where: { Id: utilizatorId },
+      select: { Id: true, Username: true, Email: true }
+    });
   }
 
   async addEntity(data: InscriereCreateInput): Promise<Inscriere> {

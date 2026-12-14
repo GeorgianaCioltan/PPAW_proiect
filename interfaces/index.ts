@@ -8,3 +8,5 @@ export * from './sponsor.service.interface';
 export * from './notificare.service.interface';
 export * from './cache.interface';
 export * from './logger.interface';
+export * from './events.interface';
+export * from './rabbitmq.interface';

@@ -2,7 +2,7 @@
 
 **Tema aleasă:** CLUTCH — Platformă de organizare a turneelor de jocuri video  
 **Student:** Cioltan I. Georgiana (Grupa `3711a`)  
-**Tehnologii utilizate:** Node.js, Express.js v5, TypeScript 7, PostgreSQL, Prisma ORM 5, EJS, Bootstrap 5, Awilix DI, Winston  
+**Tehnologii utilizate:** Node.js, Express.js v5, TypeScript 7, PostgreSQL, Prisma ORM 5, EJS, Bootstrap 5, Awilix DI, Winston, RabbitMQ (`amqplib`)  
 **Repository Git:** `https://github.com/GeorgianaCioltan/PPAW_proiect`
 
 ---
@@ -11,7 +11,7 @@
 
 ### 1.1 Paradigme utilizate
 
-Proiectul **CLUTCH** îmbină paradigmele moderne de dezvoltare web studiate în laboratoarele PPAW 1–12:
+Proiectul **CLUTCH** îmbină paradigmele moderne de dezvoltare web studiate în laboratoarele PPAW 1–13:
 
 1. **Arhitectură Multi-Tier (Layered Architecture)** *(Lab 2 & Lab 10)*:
    - **Presentation Layer:** Controllere Express subțiri (`*.controller.ts`, `turneu.api.controller.ts`), middleware HTTP ([`infrastructure/http.middleware.ts`](infrastructure/http.middleware.ts)) și șabloane modulare EJS (`views/`, `views/partials/`).
@@ -31,6 +31,12 @@ Proiectul **CLUTCH** îmbină paradigmele moderne de dezvoltare web studiate în
    - Decuplare completă prin interfețe (`interfaces/`) și container `awilix` cu per-request scope și durate de viață comutabile (`SINGLETON`, `SCOPED`, `TRANSIENT`).
 7. **In-Memory Caching & Structured Logging** *(Lab 11)*:
    - `MemoryCacheService` (`ICache`) cu TTL absolut, limită de capacitate și invalidare coordonată, alături de `LogManager` peste `winston` și `winston-daily-rotate-file`.
+8. **Code Review, Securitate & Testare Automată** *(Lab 12)*:
+   - Audit complet *Before/After* ([`CODE_REVIEW.md`](CODE_REVIEW.md)), protecție CSRF Double-Submit Cookie, DOM XSS-safe, validare centralizată `:id`, rate limiting API și suite de teste automate (`node:test`).
+9. **Event-Driven Architecture (Pub/Sub in-process) & Messaging cu RabbitMQ** *(Lab 13)*:
+   - **Pub/Sub in-process:** `EventPublisher`, `ConsumerService`, `IConsumer<T>` cu ordonare `ExecutionPriority` și izolare per-consumator a excepțiilor pentru evenimentul `TurneuActualizat`.
+   - **Message Queue + Worker + DLQ:** comanda `TrimiteEmailConfirmareInscriere` trimisă prin `CommandSender` către coada durabilă `comenzi.inscriere` (cu `comenzi.dlx` / `comenzi.inscriere.dlq`) și procesată asincron de procesul separat [`worker/inscriere-worker.ts`](worker/inscriere-worker.ts).
+   - **Pub/Sub prin RabbitMQ Fanout:** `TurneuUpdatedForwarder` + `TurneuEventsSubscriber` (cozi exclusive temporare pe exchange-ul `evenimente.turnee`) pentru invalidarea sincronizată a cache-ului între instanțe multiple.
 
 ---
 
@@ -45,6 +51,7 @@ Proiectul **CLUTCH** îmbină paradigmele moderne de dezvoltare web studiate în
 | **Soft Delete pe `Turneu` și `Sponsor`** | Păstrează integritatea referențială și istoricul financiar al înscrierilor și sponsorizărilor. |
 | **Awilix DI + Business Layer** | Elimină cuplajul strâns (`new`), menține controllerele subțiri și permite testarea unitară cu mock-uri pe interfețe. |
 | **MemoryCache + Winston** | Reduce interogările redundante către PostgreSQL și oferă trasabilitate completă a operațiilor și erorilor în fișiere zilnice. |
+| **Pub/Sub & RabbitMQ (`amqplib`)** | Decuplează efectele secundare (audit, notificări, invalidare cache multi-instanță prin `fanout`) și procesează asincron într-un Worker separat confirmările de înscriere fără a întârzia răspunsul HTTP. |
 
 ---
 
@@ -58,16 +65,30 @@ flowchart TD
     App -->|"MVC /turnee"| TC["TurneuController"]
     App -->|"API /api/turnee"| TAC["TurneuApiController"]
     App -->|"MVC /inscrieri"| IC["InscriereController"]
+    App -->|"API /api/inscrieri"| IAC["InscriereApiController"]
     App -->|"MVC /sponsori"| SC["SponsorController"]
     App -->|"MVC /notificari"| NC["NotificareController"]
 
     TC --> TS["TurneuService"]
     TAC --> TS
     IC --> IS["InscriereService"]
+    IAC --> IS
     SC --> SS["SponsorService"]
     NC --> NS["NotificareService"]
 
-    TS --> Cache["MemoryCacheService (ICache - Singleton)"]
+    TS -->|"TurneuActualizat"| EP["EventPublisher + ConsumerService"]
+    EP -->|"Forwarder"| RMQ[("RabbitMQ Broker")]
+    EP -->|"Audit"| Audit["AuditService (logs/audit.log)"]
+    EP -->|"Notificare"| NA
+    RMQ -->|"fanout: evenimente.turnee"| Sub["TurneuEventsSubscriber"]
+    Sub --> Cache["MemoryCacheService (ICache - Singleton)"]
+
+    IS -->|"TrimiteEmailConfirmareInscriere"| CS["CommandSender"]
+    CS -->|"queue: comenzi.inscriere"| RMQ
+    RMQ -->|"prefetch=1, manual ack"| Worker["Worker Process (worker/inscriere-worker.ts)"]
+    RMQ -.->|"nack requeue=false"| DLQ["comenzi.dlx -> comenzi.inscriere.dlq"]
+
+    TS --> Cache
     IS --> Cache
     SS --> Cache
     NS --> Cache
@@ -98,15 +119,17 @@ flowchart TD
 
 | Modul / Director | Fișiere reprezentative | Rol în arhitectură |
 | :--- | :--- | :--- |
-| **Entry Point & Routing** | [`app.ts`](app.ts) | Expune `createApp()`, configurează motorul EJS (inclusiv din `dist/`), aplică middleware-urile, definește rutele MVC/API, pornește serverul pe `process.env.PORT \|\| 3000` și gestionează `SIGINT`/`SIGTERM`. |
-| **Infrastructură** | [`infrastructure/container.configurer.ts`](infrastructure/container.configurer.ts), [`infrastructure/http.middleware.ts`](infrastructure/http.middleware.ts), [`infrastructure/memory-cache.service.ts`](infrastructure/memory-cache.service.ts), [`infrastructure/logger.service.ts`](infrastructure/logger.service.ts), [`infrastructure/validation.ts`](infrastructure/validation.ts), [`infrastructure/errors.ts`](infrastructure/errors.ts), [`infrastructure/env.loader.ts`](infrastructure/env.loader.ts) | Containerul IoC Awilix, middleware-urile HTTP (CSRF, rate limit, headere securitate, validare `:id`, error handler global), caching, logging, validare strictă și încărcarea `.env`. |
-| **Interfețe (Contracte)** | [`interfaces/*.interface.ts`](interfaces/index.ts) | Contractele tipizate pentru toate serviciile, accessorii, cache și logger. |
-| **Presentation Layer** | [`turneu.controller.ts`](turneu.controller.ts), [`turneu.api.controller.ts`](turneu.api.controller.ts), [`inscriere.controller.ts`](inscriere.controller.ts), [`sponsor.controller.ts`](sponsor.controller.ts), [`notificare.controller.ts`](notificare.controller.ts) | Controllere subțiri (fără logică de business, fără access direct la DB și fără `try/catch` repetitiv) care delegă execuția către `Services`. |
-| **Business Layer** | [`services/turneu.service.ts`](services/turneu.service.ts), [`services/inscriere.service.ts`](services/inscriere.service.ts), [`services/sponsor.service.ts`](services/sponsor.service.ts), [`services/notificare.service.ts`](services/notificare.service.ts) | Validarea regulilor de domeniu, maparea DTO/ViewModel, tranzacții, caching și invalidare coordonată. |
+| **Entry Point & Routing** | [`app.ts`](app.ts) | Expune `createApp()`, configurează motorul EJS (inclusiv din `dist/`), aplică middleware-urile, pornește `TurneuEventsSubscriber`, definește rutele MVC/API, citește `--port` / `PORT` și gestionează `SIGINT`/`SIGTERM`. |
+| **Contracte Partajate** | [`shared/messages/`](shared/messages/index.ts), [`shared/rabbitmq/`](shared/rabbitmq/index.ts) | Definește evenimentul `TurneuActualizat`, comanda `TrimiteEmailConfirmareInscriere`, constantele și topologia RabbitMQ (cozi durabile, DLX/DLQ, exchange `fanout`) partajate între aplicația web și Worker. |
+| **Infrastructură** | [`infrastructure/container.configurer.ts`](infrastructure/container.configurer.ts), [`infrastructure/http.middleware.ts`](infrastructure/http.middleware.ts), [`infrastructure/memory-cache.service.ts`](infrastructure/memory-cache.service.ts), [`infrastructure/logger.service.ts`](infrastructure/logger.service.ts), [`infrastructure/events/`](infrastructure/events/index.ts), [`infrastructure/messaging/`](infrastructure/messaging/command-sender.ts) | Containerul IoC Awilix, middleware-urile HTTP (CSRF, rate limit, headere securitate, validare `:id`, error handler global), caching, logging, Pub/Sub (`EventPublisher`, `ConsumerService`, `AuditService`, consumatori și subscriber fanout) și `CommandSender`. |
+| **Worker Separat** | [`worker/inscriere-worker.ts`](worker/inscriere-worker.ts) | Proces Console separat care consumă comenzile `TrimiteEmailConfirmareInscriere` (`prefetch=1`, confirmare manuală `ack`/`nack` cu rutare spre DLQ). |
+| **Interfețe (Contracte)** | [`interfaces/*.interface.ts`](interfaces/index.ts) | Contractele tipizate pentru servicii, accessori, cache, logger, sistemul de evenimente și RabbitMQ. |
+| **Presentation Layer** | [`turneu.controller.ts`](turneu.controller.ts), [`turneu.api.controller.ts`](turneu.api.controller.ts), [`inscriere.controller.ts`](inscriere.controller.ts), [`inscriere.api.controller.ts`](inscriere.api.controller.ts), [`sponsor.controller.ts`](sponsor.controller.ts), [`notificare.controller.ts`](notificare.controller.ts) | Controllere subțiri (fără logică de business, fără access direct la DB și fără `try/catch` repetitiv) care delegă execuția către `Services`. |
+| **Business Layer** | [`services/turneu.service.ts`](services/turneu.service.ts), [`services/inscriere.service.ts`](services/inscriere.service.ts), [`services/sponsor.service.ts`](services/sponsor.service.ts), [`services/notificare.service.ts`](services/notificare.service.ts) | Validarea regulilor de domeniu, maparea DTO/ViewModel, tranzacții, caching, publicarea evenimentelor și trimiterea comenzilor asincrone. |
 | **Data Access Layer** | [`turneu.accessor.ts`](turneu.accessor.ts), [`inscriere.accessor.ts`](inscriere.accessor.ts), [`sponsor.accessor.ts`](sponsor.accessor.ts), [`notificare.accessor.ts`](notificare.accessor.ts) | Interogări Prisma tipizate, ordonate, cu filtrare `IsDeleted: false` și operații tranzacționale. |
 | **Modele & DTO-uri** | [`turneu.model.ts`](turneu.model.ts), [`turneu.dto.ts`](turneu.dto.ts), [`inscriere.model.ts`](inscriere.model.ts), [`inscriere.dto.ts`](inscriere.dto.ts) | Structuri dedicate interfeței web (ViewModels) și contractelor API (DTOs). |
 | **Views (UI)** | [`views/`](views/index.ejs), [`views/partials/`](views/partials/navbar.ejs), [`views/api-dashboard.ejs`](views/api-dashboard.ejs) | Șabloane EJS modulare cu Bootstrap 5 și dashboard API securizat împotriva XSS. |
-| **Teste Automate** | [`tests/validation-and-cache.test.ts`](tests/validation-and-cache.test.ts), [`tests/services.test.ts`](tests/services.test.ts), [`tests/app.integration.test.ts`](tests/app.integration.test.ts) | Suite de teste unitare și de integrare HTTP/PostgreSQL (`node:test`). |
+| **Teste Automate** | [`tests/validation-and-cache.test.ts`](tests/validation-and-cache.test.ts), [`tests/services.test.ts`](tests/services.test.ts), [`tests/events-and-messaging.test.ts`](tests/events-and-messaging.test.ts), [`tests/app.integration.test.ts`](tests/app.integration.test.ts) | Suite de teste unitare și de integrare HTTP/PostgreSQL/PubSub/RabbitMQ (`node:test`). |
 
 ---
 
@@ -143,6 +166,7 @@ Nivelul de servicii (`services/`) mediază integral interacțiunea dintre `Contr
 | `awilix` | `^14.0.0` | Container IoC (Dependency Injection) cu suport `SINGLETON`, `SCOPED`, `TRANSIENT`. |
 | `winston` | `^3.19.0` | Logging structurat pe niveluri (`fatal`, `error`, `warn`, `info`, `debug`, `trace`). |
 | `winston-daily-rotate-file` | `^5.0.0` | Arhivare/rotație zilnică a fișierelor de log (`logs/log.YYYYMMDD.txt`, retenție `14d`). |
+| `amqplib` | `^2.4.4` | Client AMQP 0-9-1 (RabbitMQ) cu tipuri TypeScript incluse pentru cozi durabile, DLX/DLQ și exchange-uri `fanout`. |
 
 #### Unelte de Dezvoltare (`devDependencies`)
 | Pachet | Versiune | Rol |
@@ -188,6 +212,7 @@ Nivelul de servicii (`services/`) mediază integral interacțiunea dintre `Contr
 1. **Prerequisite:**
    - **Node.js** (v20 LTS sau mai nou — verificat pe `v24.22.1`) și **npm**
    - **PostgreSQL** (v15+) activ pe portul `5432`
+   - **Docker Desktop** (pentru RabbitMQ pe porturile `5672` și `15672`)
    - **Git**
 
 2. **Clonare și instalare dependențe:**
@@ -202,6 +227,8 @@ Nivelul de servicii (`services/`) mediază integral interacțiunea dintre `Contr
    ```env
    DATABASE_URL="postgresql://postgres:<parola>@localhost:5432/lab4_codefirst?schema=public"
    PORT=3000
+   RABBITMQ_URL="amqp://guest:guest@localhost:5672"
+   EVENT_PUBSUB_MODE="broker"
    ```
 
 4. **Migrare bază de date, generare client Prisma și seed:**
@@ -211,11 +238,16 @@ Nivelul de servicii (`services/`) mediază integral interacțiunea dintre `Contr
    node prisma/seed.js
    ```
 
-5. **Verificare și pornire în dezvoltare:**
+5. **Pornire RabbitMQ, verificare și pornire aplicație + Worker:**
    ```powershell
+   docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:management
    npm run typecheck
    npm test
    npm run dev
+   # Într-un alt terminal (Worker asincron):
+   npm run worker
+   # Opțional, a doua instanță web pe portul 3001 (pentru testare Fanout):
+   npm run dev:instance2
    ```
    *(Sau direct: `.\node_modules\.bin\tsx.cmd app.ts`.)* Serverul ascultă la `http://localhost:3000`.
 
@@ -253,10 +285,11 @@ După pornire (`http://localhost:3000` sau domeniul configurat în IIS):
 2. **Subscripții / Înscrieri (`/inscrieri`):** afișare înscrieri și creare înscriere nouă (`/inscrieri/create`) selectând utilizatorul și un turneu activ (taxa oficială este afișată live și validată pe server).
 3. **Sponsori (`/sponsori`):** listare sponsori activi, adăugare (`/sponsori/create`) și dezactivare logică (`/sponsori/delete/:id`).
 4. **Notificări (`/notificari`):** vizualizare notificări generate la crearea turneelor și ștergere fizică definitivă (`POST /notificari/delete/:id`).
-5. **API Dashboard (`/api-dashboard`) & REST API (`/api/turnee`):**
+5. **API Dashboard (`/api-dashboard`) & REST API (`/api/turnee`, `/api/inscrieri`):**
    - `GET /api/turnee` și `GET /api/turnee/:id` — returnează DTO-uri `TurneuApiDto` fără câmpuri interne.
-   - `POST /api/turnee`, `PUT /api/turnee/:id`, `DELETE /api/turnee/:id` — creare, actualizare (blocată pe turnee șterse) și soft delete.
-6. **Loguri:** monitorizare în consolă și în `logs/log.txt` / `logs/log.YYYYMMDD.txt`.
+   - `POST /api/turnee`, `PUT /api/turnee/:id`, `DELETE /api/turnee/:id` — creare, actualizare (cu publicare `TurneuActualizat`) și soft delete.
+   - `GET /api/inscrieri`, `POST /api/inscrieri` — listare și creare înscriere cu trimitere comandă `TrimiteEmailConfirmareInscriere` în RabbitMQ.
+6. **Worker, RabbitMQ & Loguri:** monitorizare în consolă, în `logs/log.txt` / `logs/audit.log` și în RabbitMQ Management UI (`http://localhost:15672`). Detaliile complete sunt în [`LAB13.md`](LAB13.md).
 
 ---
 
@@ -268,4 +301,7 @@ După pornire (`http://localhost:3000` sau domeniul configurat în IIS):
 4. Awilix — Dependency Injection for JavaScript/Node.js: https://github.com/jeffijoe/awilix
 5. Winston & Winston Daily Rotate File: https://github.com/winstonjs/winston
 6. EJS — Embedded JavaScript templating: https://ejs.co/
-7. Ghid intern de deployment IIS: [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md)
+7. RabbitMQ Tutorials (.NET / AMQP Work Queues & Publish/Subscribe) & Dead Letter Exchanges: https://www.rabbitmq.com/docs/dlx
+8. `amqplib` — AMQP 0-9-1 Client for Node.js: https://amqp-node.github.io/amqplib/
+9. Ghid intern de deployment IIS: [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md)
+10. Documentație Lab 13 (Pub/Sub & RabbitMQ): [`LAB13.md`](LAB13.md)

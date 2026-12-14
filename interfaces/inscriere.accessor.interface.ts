@@ -18,9 +18,16 @@ export interface InscriereCreateInput {
   StatusPlata: string;
 }
 
+export interface UtilizatorContact {
+  Id: number;
+  Username: string;
+  Email: string;
+}
+
 export interface IInscriereAccessor {
   getAll(): Promise<InscriereWithRelations[]>;
   getCreateOptions(): Promise<InscriereCreateOptionsData>;
   utilizatorExists(utilizatorId: number): Promise<boolean>;
+  getUtilizatorById?(utilizatorId: number): Promise<UtilizatorContact | null>;
   addEntity(data: InscriereCreateInput): Promise<Inscriere>;
 }

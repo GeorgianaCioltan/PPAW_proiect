@@ -1,9 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import express from 'express';
-import { AwilixContainer } from 'awilix';
-import { ContainerConfigurer, LifetimeType } from './infrastructure/container.configurer';
+import { asValue, AwilixContainer } from 'awilix';
+import {
+  ContainerConfigurer,
+  EventPubSubMode,
+  LifetimeType
+} from './infrastructure/container.configurer';
 import { LogManager } from './infrastructure/logger.service';
+import { TurneuEventsSubscriber } from './infrastructure/events/turneu-events.subscriber';
+import { ICache } from './interfaces/cache.interface';
+import { IRabbitMqConnectionManager } from './interfaces/rabbitmq.interface';
 import {
   createApiRateLimiter,
   csrfProtection,
@@ -14,6 +21,7 @@ import {
 } from './infrastructure/http.middleware';
 import { TurneuController } from './turneu.controller';
 import { InscriereController } from './inscriere.controller';
+import { InscriereApiController } from './inscriere.api.controller';
 import { TurneuApiController } from './turneu.api.controller';
 import { SponsorController } from './sponsor.controller';
 import { NotificareController } from './notificare.controller';
@@ -22,11 +30,17 @@ const CONTROLLER_KEYS = {
   turneu: 'turneuController',
   turneuApi: 'turneuApiController',
   inscriere: 'inscriereController',
+  inscriereApi: 'inscriereApiController',
   sponsor: 'sponsorController',
   notificare: 'notificareController'
 } as const;
 
 type RequestWithScope = express.Request & { scope?: AwilixContainer };
+
+export interface AppOptions {
+  serviceLifetime?: LifetimeType;
+  eventPubSubMode?: EventPubSubMode;
+}
 
 function resolveViewsDirectory(): string {
   const localViews = path.join(__dirname, 'views');
@@ -36,9 +50,16 @@ function resolveViewsDirectory(): string {
   return path.resolve(__dirname, '..', 'views');
 }
 
-export function createApp(serviceLifetime?: LifetimeType): express.Express {
+export function createApp(lifetimeOrOptions?: LifetimeType | AppOptions): express.Express {
   const app = express();
-  const container = ContainerConfigurer.configureContainer(serviceLifetime);
+  const options: AppOptions =
+    typeof lifetimeOrOptions === 'object' && lifetimeOrOptions !== null
+      ? lifetimeOrOptions
+      : { serviceLifetime: lifetimeOrOptions };
+
+  const container = ContainerConfigurer.configureContainer(options.serviceLifetime, {
+    eventPubSubMode: options.eventPubSubMode
+  });
 
   app.set('view engine', 'ejs');
   app.set('views', resolveViewsDirectory());
@@ -50,9 +71,11 @@ export function createApp(serviceLifetime?: LifetimeType): express.Express {
   app.use(csrfProtection);
   app.use('/api', createApiRateLimiter(120, 60_000));
 
-  // Per-request scope middleware (pentru Lifetime.SCOPED)
+  // Per-request scope middleware (pentru Lifetime.SCOPED & ConsumerService)
   app.use((req, _res, next) => {
-    (req as RequestWithScope).scope = container.createScope();
+    const scope = container.createScope();
+    scope.register({ diScope: asValue(scope) });
+    (req as RequestWithScope).scope = scope;
     next();
   });
 
@@ -65,7 +88,7 @@ export function createApp(serviceLifetime?: LifetimeType): express.Express {
   app.param('id', validateIdParam);
 
   // ==========================================
-  // RUTE API (Laboratorul 7 & 9 & 10)
+  // RUTE API (Laboratorul 7, 9, 10, 13)
   // ==========================================
   app.get('/api/turnee', (req, res) =>
     resolveController<TurneuApiController>(req, CONTROLLER_KEYS.turneuApi).getAll(req, res)
@@ -81,6 +104,13 @@ export function createApp(serviceLifetime?: LifetimeType): express.Express {
   );
   app.delete('/api/turnee/:id', (req, res) =>
     resolveController<TurneuApiController>(req, CONTROLLER_KEYS.turneuApi).softDelete(req, res)
+  );
+
+  app.get('/api/inscrieri', (req, res) =>
+    resolveController<InscriereApiController>(req, CONTROLLER_KEYS.inscriereApi).getAll(req, res)
+  );
+  app.post('/api/inscrieri', (req, res) =>
+    resolveController<InscriereApiController>(req, CONTROLLER_KEYS.inscriereApi).create(req, res)
   );
 
   // ==========================================
@@ -154,10 +184,38 @@ export function createApp(serviceLifetime?: LifetimeType): express.Express {
   return app;
 }
 
-if (require.main === module) {
+function resolvePortFromArgsOrEnv(): number {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg.startsWith('--port=')) {
+      const parsed = Number(arg.slice('--port='.length));
+      if (Number.isInteger(parsed) && parsed > 0) {
+        return parsed;
+      }
+    } else if (arg === '--port' && args[i + 1]) {
+      const parsed = Number(args[i + 1]);
+      if (Number.isInteger(parsed) && parsed > 0) {
+        return parsed;
+      }
+    }
+  }
+  return Number(process.env.PORT) || 3000;
+}
+
+async function startServer(): Promise<void> {
   const logger = LogManager.getCurrentClassLogger('App');
   const app = createApp();
-  const PORT = Number(process.env.PORT) || 3000;
+  const PORT = resolvePortFromArgsOrEnv();
+
+  if (process.env.EVENT_PUBSUB_MODE !== 'inprocess') {
+    const container = ContainerConfigurer.getContainer();
+    await TurneuEventsSubscriber.startAsync(
+      container.resolve<IRabbitMqConnectionManager>('rabbitMqManager'),
+      container.resolve<ICache>('cacheManager'),
+      String(PORT)
+    );
+  }
 
   const server = app.listen(PORT, () => {
     logger.info(`Server pornit pe portul ${PORT}`);
@@ -168,6 +226,7 @@ if (require.main === module) {
     console.log(`-> Notificări MVC: http://localhost:${PORT}/notificari`);
     console.log(`-> API Dashboard: http://localhost:${PORT}/api-dashboard`);
     console.log(`-> REST API Turnee: http://localhost:${PORT}/api/turnee`);
+    console.log(`-> REST API Înscrieri: http://localhost:${PORT}/api/inscrieri`);
   });
 
   const shutdown = (signal: string) => {
@@ -180,4 +239,8 @@ if (require.main === module) {
 
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
+}
+
+if (require.main === module) {
+  void startServer();
 }
